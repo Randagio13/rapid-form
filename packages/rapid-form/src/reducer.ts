@@ -29,7 +29,9 @@ export interface State {
   numberOfRequiredFields: number;
 }
 
-type BaseAction = State & { type: 'setValue' | 'setError' | 'reset' };
+type BaseAction = State & {
+  type: 'setValue' | 'setError' | 'reset' | 'replaceErrors';
+};
 type RemoveFieldAction = {
   type: 'removeField';
   name: string;
@@ -92,6 +94,14 @@ export const reducer: Reducer<State, Action> = (state, action) => {
       const { type: _, ...data } = action;
       return deepMerge(state, data);
     }
+    // Resolver mode: each run is a full snapshot, so errors it no longer
+    // reports (e.g. a form-level one under '') must disappear.
+    case 'replaceErrors':
+      return {
+        values: deepMerge(state.values, action.values),
+        errors: action.errors,
+        numberOfRequiredFields: action.numberOfRequiredFields
+      };
     case 'reset':
       return {
         values: action.values,

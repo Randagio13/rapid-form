@@ -9,11 +9,11 @@ Rapid Form's **resolver** API lets you plug in any schema validation library —
 
 ## How it works
 
-Pass a `resolver` function to `refValidation`. It receives all current form values as a `Record<string, string>` and returns a map of field names to error messages. Return `undefined` (or omit the key) for fields that pass.
+Pass a `resolver` function to `refValidation`. It receives all current form values as a `Record<string, string | string[]>` (lists come from `<select multiple>` and `<input type="file" multiple>`) and returns a map of field names to error messages. Return `undefined` (or omit the key) for fields that pass.
 
 ```ts
 type SchemaResolver = (
-  values: Record<string, string>
+  values: Record<string, string | string[]>
 ) =>
   | Record<string, string | undefined>
   | Promise<Record<string, string | undefined>>
@@ -153,6 +153,25 @@ const asyncResolver: SchemaResolver = async ({ username }) => {
 
 ---
 
+## Form-level errors
+
+Some rules check several fields together, such as "the two passwords must match". If such a rule is not attached to a field, its error goes under the empty key `''`:
+
+```tsx
+const schema = z
+  .object({ password: z.string(), confirm: z.string() })
+  .refine((d) => d.password === d.confirm, 'Passwords do not match');
+
+// …
+{errors['']?.isInvalid && <p role="alert">{errors[''].message}</p>}
+```
+
+With Yup, the same happens for a `.test()` on the whole object. A custom resolver can return `{ '': 'message' }` too.
+
+A form-level error blocks the submit like any other error, and it disappears as soon as the rule passes. If you would rather show the message next to a field, attach the rule to that field: `{ path: ['confirm'] }` in Zod, or `.oneOf([yup.ref('password')])` on `confirm` in Yup. The error then shows up in `errors['confirm']`.
+
+---
+
 ## Combining resolver with `resetOnSubmit`
 
 The resolver respects `resetOnSubmit` (defaults to `true`). The form resets only when the resolver returns **no errors**:
@@ -173,4 +192,5 @@ refValidation(ref, {
 | Field event fires | Resolver runs with all current values; errors update immediately |
 | Submit with errors | `e.preventDefault()` called; errors shown; form not reset |
 | Submit with no errors | Form resets (if `resetOnSubmit: true`) |
+| Rule not tied to a field fails | Error under `errors['']`; submit blocked |
 | `resolver` + `validations` | `resolver` takes precedence; `validations` is ignored |

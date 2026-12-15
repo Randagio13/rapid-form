@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import * as yup from 'yup';
 import { yupResolver } from '../../src/resolvers/yup.js';
 
 type YupError = {
@@ -61,17 +62,40 @@ describe('yupResolver', () => {
     expect(result).toEqual({ email: 'Required' });
   });
 
-  test('returns {} for non-ValidationError exceptions', async () => {
+  test('rethrows non-ValidationError exceptions', async () => {
     const schema = {
       validate: async () => {
         throw new Error('Unexpected');
       }
     };
-    const result = await yupResolver(schema)({});
-    expect(result).toEqual({});
+    await expect(yupResolver(schema)({})).rejects.toThrow('Unexpected');
   });
 
-  test('skips inner issues without a path', async () => {
+  test('works with a real Yup schema', async () => {
+    const schema = yup.object({
+      email: yup.string().email('Invalid email').required(),
+      name: yup.string().min(3, 'Min 3 chars').required()
+    });
+    expect(await yupResolver(schema)({ email: 'bad', name: 'ab' })).toEqual({
+      email: 'Invalid email',
+      name: 'Min 3 chars'
+    });
+    expect(
+      await yupResolver(schema)({ email: 'a@b.com', name: 'Alice' })
+    ).toEqual({});
+  });
+
+  test('maps a real Yup form-level test to the "" key', async () => {
+    const schema = yup
+      .object({ pw: yup.string(), confirm: yup.string() })
+      .test('match', 'Passwords differ', (v) => v.pw === v.confirm);
+    expect(await yupResolver(schema)({ pw: 'a', confirm: 'b' })).toEqual({
+      '': 'Passwords differ'
+    });
+    expect(await yupResolver(schema)({ pw: 'a', confirm: 'a' })).toEqual({});
+  });
+
+  test('keeps inner issues without a path under the "" key', async () => {
     const schema = {
       validate: async () => {
         throw {
@@ -95,6 +119,6 @@ describe('yupResolver', () => {
       }
     };
     const result = await yupResolver(schema)({});
-    expect(result).toEqual({ email: 'With path' });
+    expect(result).toEqual({ '': 'No path', email: 'With path' });
   });
 });
