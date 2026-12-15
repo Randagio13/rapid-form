@@ -38,7 +38,11 @@
   },
   "sideEffects": false,
   "description": "The best way to make a rapid form with react hooks",
-  "repository": "git@github.com:Randagio13/rapid-form.git",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Randagio13/rapid-form.git",
+    "directory": "packages/rapid-form"
+  },
   "author": "Alessandro Casazza <imasterale@gmail.com>",
   "license": "MIT",
   "keywords": [
