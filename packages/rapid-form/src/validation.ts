@@ -227,8 +227,21 @@ async function dispatchResolverResults(
         : { message: '' })
     };
   }
+  // Errors not tied to a named field (e.g. Zod form-level issues under '').
+  for (const [name, msg] of Object.entries(resolverErrors)) {
+    if (msg == null || name in newErrors || UNSAFE_FIELD_NAMES.has(name)) {
+      continue;
+    }
+    newErrors[name] = {
+      name,
+      value: '',
+      isInvalid: true,
+      errorType: 'invalidFormat',
+      message: msg
+    };
+  }
   dispatch?.({
-    type: 'setError',
+    type: 'replaceErrors',
     values: newValues,
     errors: newErrors,
     numberOfRequiredFields
@@ -310,11 +323,13 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
           elements,
           dispatch,
           numberOfRequiredFields
-        ).then((isValid) => {
-          if (isValid && resetOnSubmit) {
-            resetForm(ref, elements, dispatch, numberOfRequiredFields);
-          }
-        });
+        )
+          .then((isValid) => {
+            if (isValid && resetOnSubmit) {
+              resetForm(ref, elements, dispatch, numberOfRequiredFields);
+            }
+          })
+          .catch(console.error);
       } else {
         resetForm(ref, elements, dispatch, numberOfRequiredFields);
       }
@@ -343,7 +358,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
             elements,
             dispatch,
             countRequired()
-          );
+          ).catch(console.error);
         });
       } else {
         // Per-field mode: attach to required / custom-validated fields, plus

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
-import type { SchemaResolver } from '../src/index.js';
+import { type SchemaResolver, useRapidForm } from '../src/index.js';
 import { type ElementType, Form } from './utils/FormComponent.js';
 
 describe('Schema resolver', () => {
@@ -141,6 +141,35 @@ describe('Schema resolver', () => {
     await user.click(screen.getByTestId('agree'));
     await waitFor(() =>
       expect(screen.getByTestId('agree-error').textContent).toBe('Must agree')
+    );
+  });
+
+  test('shows and clears a form-level error (key "") not tied to a field', async () => {
+    const resolver: SchemaResolver = ({ pw, confirm }) =>
+      pw === confirm ? {} : { '': 'Passwords differ' };
+    function PwForm() {
+      const { refValidation, errors } = useRapidForm();
+      return (
+        <form ref={(ref) => refValidation(ref, { resolver })}>
+          <input name="pw" data-testid="pw" />
+          <input name="confirm" data-testid="confirm" />
+          <span data-testid="form-error">{errors['']?.message}</span>
+        </form>
+      );
+    }
+    const user = userEvent.setup();
+    render(<PwForm />);
+
+    await user.type(screen.getByTestId('pw'), 'abc');
+    await waitFor(() =>
+      expect(screen.getByTestId('form-error').textContent).toBe(
+        'Passwords differ'
+      )
+    );
+
+    await user.type(screen.getByTestId('confirm'), 'abc');
+    await waitFor(() =>
+      expect(screen.getByTestId('form-error').textContent).toBe('')
     );
   });
 });

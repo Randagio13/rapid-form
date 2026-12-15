@@ -48,11 +48,13 @@ export function yupResolver(schema: YupSchema): SchemaResolver {
       await schema.validate(values, { abortEarly: false });
       return {};
     } catch (err) {
-      if (!isYupValidationError(err)) return {};
+      // Not a validation failure (e.g. a test threw): let the caller see it.
+      if (!isYupValidationError(err)) throw err;
       const errors: Record<string, string> = {};
       const issues = err.inner.length > 0 ? err.inner : [err];
       for (const issue of issues) {
-        if (issue.path) errors[issue.path] = issue.message;
+        // Form-level issues (no path) go under '', as in zodResolver.
+        errors[issue.path ?? ''] = issue.message;
       }
       return errors;
     }

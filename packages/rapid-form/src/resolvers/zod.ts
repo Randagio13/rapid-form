@@ -1,12 +1,12 @@
 import type { SchemaResolver } from '../index.js';
 
 interface ZodIssue {
-  path: (string | number)[];
+  path: PropertyKey[];
   message: string;
 }
 
 interface ZodError {
-  errors: ZodIssue[];
+  issues: ZodIssue[];
 }
 
 interface ZodSafeParseSuccess {
@@ -50,10 +50,13 @@ export function zodResolver(schema: ZodSchema): SchemaResolver {
   return async (values) => {
     const result = await schema.safeParseAsync(values);
     if (result.success) return {};
+    // Form-level issues (empty path) go under '' so a failed parse is never
+    // reported as valid.
     return Object.fromEntries(
-      result.error.errors
-        .filter((issue) => issue.path.length > 0)
-        .map((issue) => [String(issue.path[0]), issue.message])
+      result.error.issues.map((issue) => [
+        String(issue.path[0] ?? ''),
+        issue.message
+      ])
     );
   };
 }
