@@ -1,0 +1,31 @@
+/* Brand accent: the logo's violet (#7C3AED) instead of Starlight's default. */
+:root {
+  --sl-color-accent-low: #2e1065;
+  --sl-color-accent: #7c3aed;
+  --sl-color-accent-high: #ddd6fe;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #ede9fe;
+  --sl-color-accent: #7c3aed;
+  --sl-color-accent-high: #4c1d95;
+}
+
+::selection {
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+}
+
+/* Readable measure and even line breaks. */
+.sl-markdown-content :is(p, li) {
+  /* ch is the width of "0": 62ch renders ~75 real characters. */
+  max-inline-size: 62ch;
+  text-wrap: pretty;
+}
+:is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+/* The logo is an icon, not an illustration: keep it a supporting mark. */
+.hero > img {
+  width: min(40%, 11rem);
+}

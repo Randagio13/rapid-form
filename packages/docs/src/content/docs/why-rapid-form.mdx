@@ -13,7 +13,7 @@ Most applications ship the same handful of forms: login, signup, contact, settin
 | Runtime dependencies | 0 | 0 | multiple |
 | API surface | 1 hook | large | large |
 | Native HTML support | `name` + `required` | with `register()` | needs Formik components |
-| No re-renders on input | ✅ | ✅ | ❌ |
+| No re-renders while typing | ✅ with `eventType: 'blur'` | ✅ | ❌ |
 | Schema validation | ✅ Zod / Yup / etc | ✅ Zod / Yup / etc | ✅ Yup |
 | DevTools | ❌ | ✅ | ❌ |
 | Cross-field validation | ✅ via resolver or `formElements` | ✅ | ✅ |

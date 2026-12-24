@@ -5,7 +5,7 @@
 # Rapid Form
 
 **The 2KB React form hook that just works.**  
-No `register()`. No re-renders. Schema validation optional.
+No `register()`. Re-renders only when you choose. Schema validation optional.
 
 [![npm version](https://img.shields.io/npm/v/rapid-form?style=flat-square&color=7C3AED)](https://www.npmjs.com/package/rapid-form)
 [![npm downloads](https://img.shields.io/npm/dm/rapid-form?style=flat-square&color=7C3AED)](https://www.npmjs.com/package/rapid-form)
@@ -27,7 +27,7 @@ No `register()`. No re-renders. Schema validation optional.
 | Bundle size (gzip) | **~2KB** | ~10KB |
 | Dependencies | **0** | 0 |
 | Register inputs | **No** | Yes |
-| Re-renders on input | **No** | Yes |
+| Re-renders while typing | **Your choice** (none with `eventType: 'blur'`) | No |
 | Native HTML validation | **Yes** | Partial |
 | Schema validation | **Zod / Yup / any** | Zod / Yup / any |
 | Dynamic fields | **Yes** | Yes |

@@ -1,11 +1,12 @@
 ---
 title: Rapid Form — The 2KB React Form Validation Hook
-description: rapid-form is a tiny, zero-dependency React hook for native HTML form validation. No schema, no register(), no re-renders on every keystroke. Just attach a ref and go.
+description: rapid-form is a tiny, zero-dependency React hook for native HTML form validation. No register(), no schema required, and no re-renders while typing when you validate on blur. Just attach a ref and go.
 template: splash
 hero:
-  tagline: The 2KB React form hook that just works. No schema. No register(). No re-renders.
+  tagline: The 2KB React form hook that just works. No register(). No schema required. Re-renders only when you choose.
   image:
-    file: ../../assets/houston.webp
+    file: ../../assets/logo.svg
+    alt: ''
   actions:
     - text: Getting Started
       link: /rapid-form/getting-started/installation/
@@ -15,25 +16,22 @@ hero:
       link: /rapid-form/why-rapid-form/
       icon: information
       variant: secondary
-    - text: GitHub Repo
-      link: https://github.com/Randagio13/rapid-form
-      icon: external
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
 <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginBottom: '2rem' }}>
   <a href="https://www.npmjs.com/package/rapid-form" target="_blank" rel="noopener">
-    <img src="https://img.shields.io/npm/v/rapid-form?style=flat-square&color=7C3AED" alt="npm version" />
+    <img src="https://img.shields.io/npm/v/rapid-form?style=flat-square&color=7C3AED" alt="rapid-form on npm: latest version" height="20" />
   </a>
   <a href="https://www.npmjs.com/package/rapid-form" target="_blank" rel="noopener">
-    <img src="https://img.shields.io/npm/dm/rapid-form?style=flat-square&color=7C3AED" alt="npm downloads" />
+    <img src="https://img.shields.io/npm/dm/rapid-form?style=flat-square&color=7C3AED" alt="rapid-form on npm: monthly downloads" height="20" />
   </a>
   <a href="https://github.com/Randagio13/rapid-form/stargazers" target="_blank" rel="noopener">
-    <img src="https://img.shields.io/github/stars/Randagio13/rapid-form?style=flat-square&color=7C3AED" alt="GitHub stars" />
+    <img src="https://img.shields.io/github/stars/Randagio13/rapid-form?style=flat-square&color=7C3AED" alt="rapid-form on GitHub: stars" height="20" />
   </a>
   <a href="https://github.com/Randagio13/rapid-form/blob/main/LICENSE" target="_blank" rel="noopener">
-    <img src="https://img.shields.io/npm/l/rapid-form?style=flat-square&color=7C3AED" alt="license" />
+    <img src="https://img.shields.io/npm/l/rapid-form?style=flat-square&color=7C3AED" alt="License: MIT" height="20" />
   </a>
 </div>
 
@@ -72,8 +70,8 @@ That's the whole thing. No schema. No `register()`. No `Controller`. Just native
   <Card title="Native HTML" icon="document">
     Any element with `name` + `required` is automatically validated. No `register()`. No `Controller`. No wrappers.
   </Card>
-  <Card title="No re-renders" icon="approve-check-circle">
-    Validation is event-driven, not controlled. Your form doesn't re-render on every keystroke. It stays fast.
+  <Card title="Re-renders when you choose" icon="approve-check-circle">
+    Validation is event-driven, not controlled. By default errors update as you type; set `eventType: 'blur'` and the form doesn't re-render until a field loses focus.
   </Card>
   <Card title="Any field type" icon="list-format">
     `input`, `select`, `textarea`, `checkbox` — all supported out of the box. If the browser knows it, Rapid Form handles it.
