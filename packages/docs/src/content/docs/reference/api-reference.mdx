@@ -87,7 +87,7 @@ type Config = {
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `eventType` | `'input' \| 'blur' \| 'change'` | `'input'` | The DOM event that triggers validation for all fields. Can be overridden per field inside `validations`. |
-| `resetOnSubmit` | `boolean` | `true` | When `true`, form field values are cleared and the `values` / `errors` state is reset after the form's `submit` event fires. |
+| `resetOnSubmit` | `boolean` | `true` | When `true`, form field values are cleared and the `values` / `errors` state is reset after a submit that passes validation. A submit with a failing rule is stopped and never resets. |
 | `validations` | `Record<string, ValidationEntry>` | — | Per-field validation overrides. The record key must match the field's `name` attribute. Ignored when `resolver` is set. |
 | `resolver` | `SchemaResolver` | — | Schema resolver function. When provided it replaces per-field `validations`. See [Schema Validation](/rapid-form/guides/schema-validation) for built-in Zod and Yup adapters. |
 | `trackUnvalidatedFields` | `boolean` | `false` | When `true`, every named field appears in `values` even if it is neither `required` nor listed in `validations`. Such fields carry no validation constraint. No effect when `resolver` is set — resolver mode already tracks every named field. |

@@ -142,9 +142,22 @@ export function SignUpForm() {
 }
 ```
 
+## Submitting
+
+The browser checks its own constraints (`required`, `type`, `pattern`…) before it submits the form. Then Rapid Form runs its rules on every tracked field, touched or not: your `validations`, and built-in ones such as the password length.
+
+- **Every rule passes:** the submit goes on. Your `onSubmit`, a form `action` or a native post runs, then the form resets (with `resetOnSubmit: true`).
+- **A rule fails:** the submit stops. `onSubmit` and `action` don't run. Every failing field shows its error, focus moves to the first one in the form's order, and the form keeps its values.
+
+A rule that reads another field, like a password confirmation, is checked again at submit time. Fixing the password is enough to submit, even if the confirmation field wasn't touched again.
+
+:::note[Changed in 6.3]
+Before 6.3, a failing rule showed its error, but the form was submitted, and reset, anyway.
+:::
+
 ## Disabling reset on submit
 
-By default, rapid-form clears all field values and resets `errors` and `values` after the form's `submit` event fires (`resetOnSubmit: true`). Set `resetOnSubmit: false` to keep the state intact after submission — useful when you want to display a confirmation state or handle errors returned from a server.
+By default, rapid-form clears all field values and resets `errors` and `values` after a submit that passes validation (`resetOnSubmit: true`). Set `resetOnSubmit: false` to keep the state intact after submission — useful when you want to display a confirmation state or handle errors returned from a server.
 
 ```tsx
 refValidation(ref, {

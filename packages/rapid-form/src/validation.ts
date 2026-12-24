@@ -397,27 +397,43 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
             });
           })
           .catch(console.error);
-      } else if (resetOnSubmit) {
-        resetForm(ref, elements, dispatch, numberOfRequiredFields);
+      } else {
+        // The browser blocks a submit only for its own constraints: check our
+        // rules (validations, password length…) on every tracked field too.
+        const names = getRegisteredNames(ref);
+        const [invalid] = (Array.from(elements) as HTMLInputElement[]).filter(
+          (el) => names.has(el.name) && !validateField(el)
+        );
+        if (invalid) {
+          e.preventDefault();
+          e.stopPropagation();
+          invalid.focus();
+        } else if (resetOnSubmit) {
+          resetForm(ref, elements, dispatch, numberOfRequiredFields);
+        }
       }
     });
   }
 
   const onFieldEvent = (e: Event): void => {
-    const latest = getConfig(ref);
-    if (latest.resolver) {
+    const { resolver } = getConfig(ref);
+    if (resolver) {
       // Resolver mode: run the full resolver over every field.
       void dispatchResolverResults(
         ref,
-        latest.resolver,
+        resolver,
         dispatch,
         countRequired()
       ).catch(console.error);
       return;
     }
-    const target = e.target as HTMLInputElement;
+    validateField(e.target as HTMLInputElement);
+  };
+
+  // Validates one field and puts the result in state; per-field mode only.
+  const validateField = (target: HTMLInputElement): boolean => {
     const name = target.name;
-    const rule = own(latest.validations, name);
+    const rule = own(getConfig(ref).validations, name);
     const val = fieldValue(target);
     const isValid = resolveValidity({
       target,
@@ -439,6 +455,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
       },
       numberOfRequiredFields: countRequired()
     });
+    return isValid;
   };
 
   // Field event listeners. Idempotent (guarded by hasEventListener), so it can
