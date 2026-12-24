@@ -14,14 +14,54 @@ import type { Config, Value, FieldError, NumberOfRequiredFields } from 'rapid-fo
 
 | Type | Description |
 |------|-------------|
-| `Config` | The optional second argument accepted by `refValidation`. |
+| `Config` | The optional second argument accepted by `refValidation`. `Config<'email' \| 'password'>` limits `validations` to those fields. |
 | `Value` | Shape of each entry in the `values` map (`{ name: string; value: string }`). |
 | `FieldError` | Shape of each entry in the `errors` map. |
 | `NumberOfRequiredFields` | Alias for `number` — the type of the `numberOfRequiredFields` return value. |
 
+## Typing field names
+
+:::note[Needs 6.1]
+Before 6.1, `useRapidForm` takes no type argument.
+:::
+
+Pass your form's field names to the hook. TypeScript then checks every name you use in `values`, `errors` and `validations`, so a typo is an error at build time, not a field that never validates.
+
+```tsx
+import { useRapidForm } from 'rapid-form';
+
+type Field = 'email' | 'password';
+
+export function LoginForm() {
+  const { refValidation, errors, values } = useRapidForm<Field>();
+  return (
+    <form
+      ref={(ref) =>
+        refValidation(ref, {
+          validations: {
+            password: { validation: ({ value }) => value.length >= 8 },
+            // passwrd: { … }  ← error: not a field of this form
+          },
+        })
+      }
+    >
+      <input type="email" name="email" required />
+      {errors.email?.isInvalid && <span role="alert">{errors.email.message}</span>}
+      {/* errors.emial ← error: not a field of this form */}
+      <input type="password" name="password" required />
+      <p>{values.password?.value.length ?? 0} characters</p>
+      <button type="submit">Log in</button>
+    </form>
+  );
+}
+```
+
+Each entry is possibly `undefined` until the user reaches that field, so read it with `?.`. You can use a dot (`errors.email`) instead of brackets, even with `noPropertyAccessFromIndexSignature` on.
+
+The names are a promise you make to TypeScript: rapid-form still reads the real names from the form's `name` attributes and doesn't check them against the list. Without a type argument, `useRapidForm()` accepts any name, as before.
 ## Typing the config object
 
-Annotating the config separately keeps the `ref` callback tidy and lets TypeScript catch typos in field names or invalid event types.
+Annotating the config separately keeps the `ref` callback tidy and lets TypeScript catch invalid event types. Write `Config<Field>` to check the field names too.
 
 ```tsx
 import { useRapidForm } from 'rapid-form';
@@ -58,7 +98,7 @@ export function MyForm() {
 
 ## Typing error display
 
-The `errors` object is typed as `Record<string, FieldError>`. Accessing a key that has not yet been touched returns `undefined`, so always use optional chaining when rendering error UI.
+Without field names, the `errors` object is typed as `Record<string, FieldError>`. Accessing a key that has not yet been touched returns `undefined`, so always use optional chaining when rendering error UI.
 
 ```tsx
 import { useRapidForm } from 'rapid-form';

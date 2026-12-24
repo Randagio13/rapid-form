@@ -53,6 +53,9 @@ jobs:
             exit 1
           fi
 
+      - name: Type tests
+        run: pnpm --filter rapid-form test:types
+
       - name: Test & Coverage
         run: pnpm rapid-form:test:coverage
 
