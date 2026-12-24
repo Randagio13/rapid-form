@@ -32,7 +32,27 @@ const FIELDS = [
   }
 ] as const;
 
-function DemoForm({ eventType }: { eventType: EventType }) {
+// The example from the Validation rules page: keep the browser's email check
+// and also require a dot in the domain, so `a.a@c` fails.
+const CUSTOM_EMAIL_RULE = {
+  validation: ({
+    formElements
+  }: {
+    formElements: HTMLFormControlsCollection;
+  }) => {
+    const input = formElements.namedItem('email') as HTMLInputElement;
+    return input.validity.valid && /@[^@.\s]+(\.[^@.\s]+)+$/.test(input.value);
+  },
+  message: 'Use an address with a full domain, like you@example.com.'
+};
+
+function DemoForm({
+  eventType,
+  customEmail
+}: {
+  eventType: EventType;
+  customEmail: boolean;
+}) {
   const { refValidation, values, errors } = useRapidForm();
   const renders = useRef(0);
   renders.current += 1;
@@ -60,7 +80,12 @@ function DemoForm({ eventType }: { eventType: EventType }) {
       <div className="rf-demo__body">
         <form
           className="rf-demo__form"
-          ref={(ref) => refValidation(ref, { eventType })}
+          ref={(ref) =>
+            refValidation(ref, {
+              eventType,
+              ...(customEmail && { validations: { email: CUSTOM_EMAIL_RULE } })
+            })
+          }
           onSubmit={(e) => {
             // rapid-form resets the form on submit; stop the page navigation.
             e.preventDefault();
@@ -89,7 +114,10 @@ function DemoForm({ eventType }: { eventType: EventType }) {
                 />
                 {invalid && (
                   <p className="rf-demo__error" id={`rf-demo-${f.name}-error`}>
-                    {f.message}
+                    {/* With the custom rule on, show the message set in its config. */}
+                    {customEmail && f.name === 'email'
+                      ? errors.email?.message
+                      : f.message}
                   </p>
                 )}
               </div>
@@ -161,6 +189,7 @@ function DemoForm({ eventType }: { eventType: EventType }) {
 
 export default function LiveDemo() {
   const [eventType, setEventType] = useState<EventType>('input');
+  const [customEmail, setCustomEmail] = useState(false);
   return (
     <div className="rf-demo not-content">
       <fieldset className="rf-demo__mode">
@@ -178,8 +207,29 @@ export default function LiveDemo() {
           </label>
         ))}
       </fieldset>
-      {/* A new eventType means a fresh form: listeners are wired once. */}
-      <DemoForm key={eventType} eventType={eventType} />
+      <label className="rf-demo__rule">
+        <input
+          type="checkbox"
+          checked={customEmail}
+          onChange={(e) => setCustomEmail(e.target.checked)}
+        />
+        <span>
+          Custom email rule: the domain needs a dot.{' '}
+          <span className="rf-demo__rule-note">
+            By default the browser accepts <code>a.a@c</code>; this adds a{' '}
+            <a href="/rapid-form/reference/validation-rules/#changing-a-rule">
+              <code>validations</code> entry
+            </a>
+            .
+          </span>
+        </span>
+      </label>
+      {/* New settings mean a fresh form: listeners are wired once. */}
+      <DemoForm
+        key={`${eventType}-${customEmail}`}
+        eventType={eventType}
+        customEmail={customEmail}
+      />
     </div>
   );
 }

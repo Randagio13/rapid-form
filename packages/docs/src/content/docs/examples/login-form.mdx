@@ -38,7 +38,7 @@ export function LoginForm() {
     >
       <div>
         <label htmlFor="email">Email</label>
-        {/* type="email" triggers Rapid Form's built-in email regex check */}
+        {/* type="email" uses the browser's built-in email check */}
         <input id="email" type="email" name="email" required />
         {errors['email']?.isInvalid && (
           <span role="alert">{errors['email'].message ?? 'Please enter a valid email address.'}</span>
@@ -66,6 +66,6 @@ export function LoginForm() {
 
 `useRapidForm` returns `errors` and `numberOfRequiredFields`. The `ref` callback passes the form element to `refValidation`, which attaches `input` event listeners to every `required` field.
 
-Because the `email` field uses `type="email"`, Rapid Form automatically applies an email-format regex. The `password` field uses `type="password"`, so Rapid Form enforces a minimum length of 6 characters — no extra config needed for either rule.
+Because the `email` field uses `type="email"`, Rapid Form applies the browser's own email check. The `password` field uses `type="password"`, so Rapid Form requires more than 6 characters. No extra config is needed for either rule; to change one, see [Validation rules](/rapid-form/reference/validation-rules/#changing-a-rule).
 
 The submit button is disabled while `notAllTouched` is true (the user has not interacted with every required field yet) or while any field reports `isInvalid: true`. Once both fields pass their checks, `isDisabled` becomes `false` and the button enables.
