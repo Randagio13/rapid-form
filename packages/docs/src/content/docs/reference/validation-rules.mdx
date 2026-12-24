@@ -1,18 +1,59 @@
 ---
 title: Validation rules
-description: A reference page for validation in Rapid Form.
+description: The checks Rapid Form applies to required fields by default, and how to replace any of them with your own.
 ---
 
-Rapid form provides a simple way to validate form fields using the `refValidation` function. The `refValidation` function is used to validate the form fields and show the error messages based on the validation rules.
+Rapid Form validates every field that has a `name` and `required`, on the `input` event by default (see [`eventType`](/rapid-form/reference/api-reference/)). Each field type gets one built-in check.
 
-By default, Rapid Form validates the form fields on the `input` event. You can customize the validation event type and the validation rules for each form field, and `reset` the form values automatically after its submission.
+## Built-in rules
 
-Let's the validations rules for the form required fields:
+| Field | Valid when |
+|---|---|
+| `type="email"` | The browser's own email check passes (`element.validity.valid`). |
+| `type="password"` | It has **more than 6** characters (7 or more). |
+| `type="checkbox"` | It is checked. |
+| Radio group | One option of the group is selected. |
+| `<select multiple>`, `<input type="file" multiple>` | At least one item is selected. |
+| Anything else (`text`, `textarea`, `select`, …) | It is not empty. Leading and trailing spaces do not count. |
 
-- `input` field has a minimum length of 1 characters (All types).
-- `email` field has a valid email format based on regex.
-  - `/^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/`.
-- `password` field has a minimum length of 6 characters.
-- `checkbox` field is required.
-- `radio` field is required.
-- `select` field is required.
+### Email follows the HTML standard
+
+For email fields Rapid Form does not use a regex of its own: it asks the browser, which applies the [HTML standard's rule](https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address). That rule allows a domain without a dot, so `user@localhost` and `a.a@c` are **valid**: they are real addresses on a local network, but not on the public internet.
+
+Because it is the browser's check, the usual HTML attributes on an email field take part in it: `pattern`, `minlength`, `maxlength`.
+
+## Changing a rule
+
+Pick the lighter option that does the job.
+
+### An HTML attribute (email fields)
+
+To accept only addresses whose domain has a dot, add a `pattern`. No JavaScript involved:
+
+```html
+<input type="email" name="email" required pattern="[^@\s]+@[^@\s]+\.[^@\s]+" />
+```
+
+This works for email fields only: for other field types Rapid Form checks that the field is not empty and does not read `pattern`.
+
+### A `validations` entry (any field)
+
+A `validation` function replaces the built-in rule for that field, and `message` sets the error text. This one keeps the browser's email check and adds the dot rule:
+
+```tsx
+refValidation(ref, {
+  validations: {
+    email: {
+      validation: ({ formElements }) => {
+        const input = formElements.namedItem('email') as HTMLInputElement;
+        return input.validity.valid && /@[^@.\s]+(\.[^@.\s]+)+$/.test(input.value);
+      },
+      message: 'Use an address with a full domain, like you@example.com',
+    },
+  },
+});
+```
+
+Try it in the [demo on the home page](/rapid-form/#see-it-in-action): turn on **Custom email rule** and type `a.a@c`.
+
+The same works for any field: a password policy, a username format, a value that must match another field. See [Custom Validation](/rapid-form/guides/custom-validation/) for more, or [Schema Validation](/rapid-form/guides/schema-validation/) to describe every rule in Zod or Yup.
