@@ -2,7 +2,7 @@
   "npmClient": "pnpm",
   "$schema": "node_modules/lerna/schemas/lerna-schema.json",
   "useNx": false,
-  "version": "6.0.1",
+  "version": "6.0.2",
   "command": {
     "version": {
       "preid": "beta"
