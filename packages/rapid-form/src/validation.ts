@@ -192,6 +192,28 @@ function resolveValidity({
 
 const UNSAFE_FIELD_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 
+/**
+ * `map[key]`, but only an own property: a field named `toString` must not
+ * read Object.prototype.toString as its error or rule.
+ */
+function own<T>(
+  map: Record<string, T> | undefined,
+  key: string
+): T | undefined {
+  return map && Object.hasOwn(map, key) ? map[key] : undefined;
+}
+
+/** A field's entry in `errors`: valid without a message, invalid with one. */
+function errorEntry(
+  name: string,
+  value: string | string[],
+  message?: string
+): State['errors'][string] {
+  return message == null
+    ? { name, value, isInvalid: false, message: '' }
+    : { name, value, isInvalid: true, errorType: 'invalidFormat', message };
+}
+
 /** Collect all named field values from a form's element collection. */
 function collectFormValues(
   elements: HTMLFormControlsCollection
@@ -226,28 +248,14 @@ async function dispatchResolverResults(
   const newValues: State['values'] = {};
   for (const [name, value] of Object.entries(formValues)) {
     newValues[name] = { name, value };
-    const msg = resolverErrors[name];
-    newErrors[name] = {
-      name,
-      value,
-      isInvalid: msg != null,
-      ...(msg != null
-        ? { errorType: 'invalidFormat' as const, message: msg }
-        : { message: '' })
-    };
+    newErrors[name] = errorEntry(name, value, own(resolverErrors, name));
   }
   // Errors not tied to a named field (e.g. Zod form-level issues under '').
   for (const [name, msg] of Object.entries(resolverErrors)) {
-    if (msg == null || name in newErrors || UNSAFE_FIELD_NAMES.has(name)) {
+    if (msg == null || own(newErrors, name) || UNSAFE_FIELD_NAMES.has(name)) {
       continue;
     }
-    newErrors[name] = {
-      name,
-      value: '',
-      isInvalid: true,
-      errorType: 'invalidFormat',
-      message: msg
-    };
+    newErrors[name] = errorEntry(name, '', msg);
   }
   dispatch?.({
     type: 'replaceErrors',
@@ -396,7 +404,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     }
     const target = e.target as HTMLInputElement;
     const name = target.name;
-    const rule = latest.validations?.[name];
+    const rule = own(latest.validations, name);
     const val = fieldValue(target);
     const isValid = resolveValidity({
       target,
@@ -408,15 +416,13 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
       type: isValid ? 'setValue' : 'setError',
       values: { [name]: { name, value: val } },
       errors: {
-        [name]: isValid
-          ? { name, value: val, isInvalid: false, message: '' }
-          : {
-              name,
-              value: val,
-              isInvalid: true,
-              errorType: 'invalidFormat',
-              message: rule?.message ?? 'Invalid format or required field'
-            }
+        [name]: errorEntry(
+          name,
+          val,
+          isValid
+            ? undefined
+            : (rule?.message ?? 'Invalid format or required field')
+        )
       },
       numberOfRequiredFields: countRequired()
     });
@@ -432,7 +438,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     for (const element of Array.from(elements)) {
       const name = element.getAttribute('name');
       if (!name) continue;
-      const rule = config?.validations?.[name];
+      const rule = own(config?.validations, name);
       const wanted =
         config?.resolver != null ||
         trackUnvalidatedFields ||

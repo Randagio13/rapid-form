@@ -52,35 +52,6 @@ export const initialState: State = {
   numberOfRequiredFields: 0
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: required for recursive deep merge
-type AnyObject = { [key: string]: any };
-
-// biome-ignore lint/suspicious/noExplicitAny: required for recursive deep merge
-function isObject(item: any): item is AnyObject {
-  return item && typeof item === 'object' && !Array.isArray(item);
-}
-
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
-function deepMerge<T extends AnyObject, U extends AnyObject>(
-  target: T,
-  source: U
-): T & U {
-  const output = { ...target } as T & U;
-
-  for (const [key, sourceValue] of Object.entries(source)) {
-    if (UNSAFE_KEYS.has(key)) continue;
-    const targetValue = output[key];
-
-    if (isObject(sourceValue) && isObject(targetValue)) {
-      (output as AnyObject)[key] = deepMerge(targetValue, sourceValue);
-    } else {
-      output[key as keyof U] = sourceValue as (T & U)[Extract<keyof U, string>];
-    }
-  }
-
-  return output;
-}
 /**
  * The reducer function that handles state updates based on dispatched actions.
  * @param state The current state.
@@ -89,16 +60,21 @@ function deepMerge<T extends AnyObject, U extends AnyObject>(
  */
 export const reducer: Reducer<State, Action> = (state, action) => {
   switch (action.type) {
+    // Each action carries whole field entries, so a field's new entry replaces
+    // its old one (a stale errorType must not survive). Spread defines own
+    // properties, so a field named "__proto__" cannot reach the prototype.
     case 'setValue':
-    case 'setError': {
-      const { type: _, ...data } = action;
-      return deepMerge(state, data);
-    }
+    case 'setError':
+      return {
+        values: { ...state.values, ...action.values },
+        errors: { ...state.errors, ...action.errors },
+        numberOfRequiredFields: action.numberOfRequiredFields
+      };
     // Resolver mode: each run is a full snapshot, so errors it no longer
     // reports (e.g. a form-level one under '') must disappear.
     case 'replaceErrors':
       return {
-        values: deepMerge(state.values, action.values),
+        values: { ...state.values, ...action.values },
         errors: action.errors,
         numberOfRequiredFields: action.numberOfRequiredFields
       };

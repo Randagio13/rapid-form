@@ -1,9 +1,7 @@
 import type { ValidationProps } from './validation.js';
 
-type EventHandler = (event: Event) => void;
-type EventListenersMap = { [event: string]: EventHandler };
-
-const eventListeners = new WeakMap<Element, EventListenersMap>();
+// Which events rapid-form already listens to, per element.
+const eventListeners = new WeakMap<Element, Set<string>>();
 const observers = new WeakMap<Element, MutationObserver>();
 const registeredNames = new WeakMap<Element, Set<string>>();
 const configs = new WeakMap<Element, NonNullable<ValidationProps['config']>>();
@@ -12,24 +10,28 @@ const resolverRuns = new WeakMap<Element, number>();
 export function addTrackedEventListener(
   element: Element,
   event: string,
-  handler: EventHandler
+  handler: (event: Event) => void
 ): void {
-  const existing = eventListeners.get(element) ?? {};
-  eventListeners.set(element, { ...existing, [event]: handler });
+  setOf(eventListeners, element).add(event);
   element.addEventListener(event, handler);
 }
 
 export function hasEventListener(element: Element, event: string): boolean {
-  return !!eventListeners.get(element)?.[event];
+  return !!eventListeners.get(element)?.has(event);
 }
 
 export function registerFieldName(form: Element, name: string): void {
-  if (!registeredNames.has(form)) registeredNames.set(form, new Set());
-  registeredNames.get(form)?.add(name);
+  setOf(registeredNames, form).add(name);
 }
 
 export function getRegisteredNames(form: Element): Set<string> {
-  return registeredNames.get(form) ?? new Set();
+  return setOf(registeredNames, form);
+}
+
+function setOf(map: WeakMap<Element, Set<string>>, key: Element): Set<string> {
+  let set = map.get(key);
+  if (!set) map.set(key, (set = new Set()));
+  return set;
 }
 
 export function setObserver(
