@@ -4,3 +4,9 @@ allowBuilds:
   esbuild: true
   nx: true
   sharp: true
+# Same-major security patches for transitive deps (lerna's @npmcli/*); drop
+# once lerna ships them itself.
+overrides:
+  "tar@>=7 <7.5.24": "^7.5.24"
+  "semver@>=7 <7.8.6": "^7.8.6"
+  "minimatch@>=11 <11.0.10": "^11.0.10"
