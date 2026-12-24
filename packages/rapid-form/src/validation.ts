@@ -165,29 +165,49 @@ function radioGroupValue(element: HTMLInputElement): string {
  * `config.trackUnvalidatedFields` — they exist in state so consumers can read
  * `values[name]`, but carry no constraint of their own.
  */
-function resolveValidity({
-  target,
-  elements,
-  isValidated,
-  customValidation
-}: {
-  target: HTMLInputElement;
-  elements: HTMLFormControlsCollection;
-  isValidated: boolean;
-  customValidation: ValidationFunction | undefined;
-}): boolean {
-  if (!isValidated) return true;
-  if (customValidation != null) {
-    return customValidation({
+/**
+ * Whether a field passes rapid-form's per-field rules right now: its custom
+ * `validations` entry if it has one, otherwise the built-in rules. Fields that
+ * are neither required nor in `validations` always pass.
+ */
+function fieldIsValid(
+  target: HTMLInputElement,
+  form: HTMLFormElement
+): boolean {
+  const rule = own(getConfig(form).validations, target.name);
+  if (rule) {
+    return rule.validation({
       value: fieldValue(target),
-      formElements: elements
+      formElements: form.elements
     });
   }
-  return inputValidation({
-    type: target.type,
-    value: fieldValue(target),
-    element: target
-  });
+  return (
+    !target.hasAttribute('required') ||
+    inputValidation({
+      type: target.type,
+      value: fieldValue(target),
+      element: target
+    })
+  );
+}
+
+/**
+ * Whether a submit would pass now. Per-field mode checks every tracked field
+ * in the DOM; resolver mode trusts its last run, which covers every field.
+ */
+export function isFormValid(
+  form: HTMLFormElement | null,
+  errors: State['errors']
+): boolean {
+  if (!form) return false;
+  if (getConfig(form).resolver) {
+    const entries = Object.values(errors);
+    return entries.length > 0 && entries.every((e) => !e.isInvalid);
+  }
+  const names = getRegisteredNames(form);
+  return (Array.from(form.elements) as HTMLInputElement[]).every(
+    (el) => !names.has(el.name) || fieldIsValid(el, form)
+  );
 }
 
 const UNSAFE_FIELD_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
@@ -341,6 +361,14 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
   pruneRemoved();
 
   if (!hasEventListener(ref, 'submit')) {
+    // First attach of this form: one render with the form in place, so
+    // isValid and numberOfRequiredFields are right before any event.
+    dispatch?.({
+      type: 'setValue',
+      values: {},
+      errors: {},
+      numberOfRequiredFields: countRequired()
+    });
     addTrackedEventListener(ref, 'submit', (e) => {
       const { resolver, resetOnSubmit = true } = getConfig(ref);
       const numberOfRequiredFields = countRequired();
@@ -435,12 +463,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     const name = target.name;
     const rule = own(getConfig(ref).validations, name);
     const val = fieldValue(target);
-    const isValid = resolveValidity({
-      target,
-      elements,
-      isValidated: target.hasAttribute('required') || rule != null,
-      customValidation: rule?.validation
-    });
+    const isValid = fieldIsValid(target, ref);
     dispatch?.({
       type: isValid ? 'setValue' : 'setError',
       values: { [name]: { name, value: val } },

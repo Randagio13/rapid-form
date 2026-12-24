@@ -20,6 +20,7 @@ export function useTyped(): void {
     Equal<typeof typed.errors.email, FieldError | undefined>
   >;
   typed.values.password?.value;
+  type _valid = Assert<Equal<typeof typed.isValid, boolean>>;
   // @ts-expect-error a field the form does not have
   typed.errors.emial;
   typed.refValidation(null, {

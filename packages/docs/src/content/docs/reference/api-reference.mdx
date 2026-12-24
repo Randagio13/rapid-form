@@ -12,7 +12,7 @@ The single hook exported by `rapid-form`. Call it inside any React component to 
 ```tsx
 import { useRapidForm } from 'rapid-form'
 
-const { refValidation, values, errors, numberOfRequiredFields } = useRapidForm()
+const { refValidation, values, errors, numberOfRequiredFields, isValid } = useRapidForm()
 ```
 
 ### Type argument
@@ -26,6 +26,7 @@ const { refValidation, values, errors, numberOfRequiredFields } = useRapidForm()
 | `refValidation` | `(ref: HTMLFormElement \| null, config?: Config) => void` | Attaches validation logic to a form element. Pass it as the form's `ref` callback. |
 | `values` | `Record<string, Value>` (with `Name`: `Partial<Record<Name, Value>>`) | Live map of every tracked field, keyed by the field's `name` attribute. |
 | `errors` | `Record<string, FieldError>` (with `Name`: `Partial<Record<Name, FieldError>>`) | Map of validation errors for each field, keyed by the field's `name` attribute. Only fields that have been interacted with appear here. |
+| `isValid` | `boolean` | Whether a submit would pass now. Without a resolver, every tracked field passes its rules, untouched fields included, read from the form as it is. With a resolver, the last run reported no errors (`false` before the first run). Right from the first render after mount, so a prefilled form starts `true`. Computed only when you read it. Needs 6.4. |
 | `numberOfRequiredFields` | `number` | Count of distinct **field names** that carry the `required` attribute in the attached form. A radio group counts once, however many members it has. Required elements without a `name` are not counted, since rapid-form never tracks them. |
 
 :::note[List-valued fields]
@@ -193,8 +194,7 @@ type FieldError = {
 **Typical usage:**
 
 ```tsx
-const { errors } = useRapidForm()
-const isFormValid = Object.values(errors).every((e) => !e.isInvalid)
+const { errors, isValid } = useRapidForm()
 
 // Render an inline error
 {errors.email?.isInvalid && (
@@ -202,7 +202,7 @@ const isFormValid = Object.values(errors).every((e) => !e.isInvalid)
 )}
 
 // Disable the submit button until all fields are valid
-<button type="submit" disabled={!isFormValid}>
+<button type="submit" disabled={!isValid}>
   Submit
 </button>
 ```

@@ -127,7 +127,7 @@ export function EmailField() {
 
 ## Tracking required fields
 
-`numberOfRequiredFields` is typed as `number`. It reflects the count of `required` fields in the attached form. Use it together with the `errors` map to know whether the user has touched every required field before enabling submission.
+`numberOfRequiredFields` is typed as `number`. It reflects the count of `required` fields in the attached form. Use it together with the `errors` map to show progress. To enable the submit button, use `isValid` instead: it also counts fields the user hasn't touched yet.
 
 ```tsx
 import { useRapidForm } from 'rapid-form';
@@ -162,7 +162,7 @@ When you build a reusable form component, define a typed props interface so cons
 
 ```tsx
 import { useRapidForm } from 'rapid-form';
-import type { Config, FieldError } from 'rapid-form';
+import type { Config } from 'rapid-form';
 
 interface ContactFormProps {
   config?: Config;
@@ -170,11 +170,7 @@ interface ContactFormProps {
 }
 
 export function ContactForm({ config, onSubmit }: ContactFormProps) {
-  const { refValidation, errors, values, numberOfRequiredFields } = useRapidForm();
-
-  const allTouched = Object.keys(errors).length >= numberOfRequiredFields;
-  const allValid = Object.values(errors).every((e: FieldError) => !e.isInvalid);
-  const isSubmittable = allTouched && allValid;
+  const { refValidation, errors, values, isValid } = useRapidForm();
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -196,7 +192,7 @@ export function ContactForm({ config, onSubmit }: ContactFormProps) {
         <span role="alert">{errors['email'].message}</span>
       )}
 
-      <button type="submit" disabled={!isSubmittable}>
+      <button type="submit" disabled={!isValid}>
         Send
       </button>
     </form>
