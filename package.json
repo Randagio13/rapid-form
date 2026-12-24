@@ -12,6 +12,7 @@
     "prepare": "husky install",
     "test": "pnpm -r test",
     "check": "biome check --write .",
+    "release": "pnpm dlx lerna@10 version",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "rapid-form:test": "pnpm --filter rapid-form test:dev",
@@ -22,7 +23,6 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.4",
     "husky": "^9.1.7",
-    "lerna": "^10.1.3",
     "typescript": "~7.0.2"
   }
 }
