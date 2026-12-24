@@ -8,6 +8,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Rapid Form',
+      customCss: ['./src/styles/custom.css'],
       favicon: '/favicon.svg',
       logo: {
         src: './src/assets/logo.svg',
