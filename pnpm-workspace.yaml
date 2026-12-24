@@ -2,14 +2,9 @@ packages:
   - "packages/*"
 allowBuilds:
   esbuild: true
-  nx: true
   sharp: true
-# Security patches for transitive dev deps that lerna and astro don't ship
-# yet; drop each once `pnpm audit` passes without it.
+# Security patches for transitive dev deps that astro doesn't ship yet;
+# drop each once `pnpm audit` passes without it.
 overrides:
-  "tar@>=7 <7.5.24": "^7.5.24" # tar 8 breaks pacote (lerna); no 7.x fix yet
-  "semver@>=7 <7.8.6": "^7.8.6"
-  "minimatch@<11.0.10": "^11.0.22" # @npmcli/arborist, glob, @nx/devkit
-  "glob@>=13 <14.0.6": "^14.0.9" # npm-packlist
   "css-select@<7": "^7.0.0" # astro > svgo; brings domutils 4
   "css-what@<8.1.0": "^8.1.0" # astro > svgo
