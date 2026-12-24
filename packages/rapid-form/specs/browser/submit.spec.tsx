@@ -110,6 +110,8 @@ test('resolver: nothing is submitted while the schema fails', async () => {
   await expect
     .poll(() => screen.getByTestId('msg').textContent)
     .toBe('Invalid email');
+  // The click moved focus to the button (or nowhere, in WebKit): back to the field.
+  await expect.poll(() => document.activeElement).toBe(field());
   cleanup();
   if (isReact19) {
     render(<Form mode={mode} action={(fd) => action(fd.get('email'))} />);

@@ -177,7 +177,7 @@ A form-level error blocks the submit like any other error, and it disappears as 
 When the form is submitted, Rapid Form holds the submit until the resolver answers (even an async one):
 
 - **The schema passes:** Rapid Form submits the form again, with the same submit button. Your `onSubmit`, a React 19 form `action` or a Server Action, or a native `<form action="/url">` then runs once, with the form's data.
-- **The schema fails:** nothing else runs. The errors show up and the form keeps its values.
+- **The schema fails:** nothing else runs. The errors show up, the form keeps its values, and focus moves to the first field with an error, in the form's order. That is what the browser does for its own constraints, such as `required`. A form-level error (`errors['']`) blocks the submit without moving focus.
 
 So `onSubmit` runs only with data that passed the schema, and a form with no `action` never reloads the page.
 
@@ -193,6 +193,10 @@ So `onSubmit` runs only with data that passed the schema, and a form with no `ac
 
 :::note[Changed in 6.0]
 Before 6.0, `onSubmit` ran on every submit, before the schema answered, and a form `action` never ran.
+:::
+
+:::note[Changed in 6.2]
+Before 6.2, a failed submit left focus where it was.
 :::
 
 ---
@@ -215,7 +219,7 @@ refValidation(ref, {
 | Scenario | Result |
 |----------|--------|
 | Field event fires | Resolver runs with all current values; errors update immediately |
-| Submit with errors | Submit stopped; `onSubmit` and `action` do not run; errors shown; form not reset |
+| Submit with errors | Submit stopped; `onSubmit` and `action` do not run; errors shown; focus on the first invalid field; form not reset |
 | Submit with no errors | Form submitted again: `onSubmit` / `action` run once; then the form resets (if `resetOnSubmit: true`) |
 | Rule not tied to a field fails | Error under `errors['']`; submit blocked |
 | `resolver` + `validations` | `resolver` takes precedence; `validations` is ignored |

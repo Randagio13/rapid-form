@@ -239,13 +239,13 @@ async function dispatchResolverResults(
   resolver: SchemaResolver,
   dispatch: Dispatch<Action> | undefined,
   numberOfRequiredFields: number
-): Promise<boolean> {
+): Promise<Record<string, string | undefined> | undefined> {
   const run = startResolverRun(form);
   const formValues = collectFormValues(form.elements);
   const resolverErrors = await Promise.resolve(resolver(formValues));
   // A newer run started while this one was pending (e.g. a slow async check
   // for an older value): its result wins, this one is stale.
-  if (!isLatestResolverRun(form, run)) return false;
+  if (!isLatestResolverRun(form, run)) return;
   const newErrors: State['errors'] = {};
   const newValues: State['values'] = {};
   for (const [name, value] of Object.entries(formValues)) {
@@ -265,7 +265,7 @@ async function dispatchResolverResults(
     errors: newErrors,
     numberOfRequiredFields
   });
-  return Object.values(resolverErrors).every((v) => v == null);
+  return resolverErrors;
 }
 
 function resetForm(
@@ -369,8 +369,19 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
           dispatch,
           numberOfRequiredFields
         )
-          .then((isValid) => {
-            if (!isValid) return;
+          .then((errors) => {
+            if (!errors) return;
+            if (Object.values(errors).some((v) => v != null)) {
+              // As the browser does for its own constraints: take the user to
+              // the first field to fix, in the form's order.
+              (
+                Array.from(ref.elements).find((el) => {
+                  const name = el.getAttribute('name');
+                  return name && own(errors, name) != null;
+                }) as HTMLElement | undefined
+              )?.focus();
+              return;
+            }
             // After the event: a sync schema answers while the first submit
             // is still being dispatched, and the browser ignores a
             // requestSubmit() from inside it.
