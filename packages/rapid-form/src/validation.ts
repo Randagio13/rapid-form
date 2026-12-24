@@ -264,21 +264,26 @@ function resetForm(
   dispatch: Dispatch<Action> | undefined,
   numberOfRequiredFields: number
 ): void {
-  ref.reset();
-  const resetValues: State['values'] = {};
-  for (const element of Array.from(elements)) {
-    const name = element.getAttribute('name');
-    if (name == null) continue;
-    // A list-valued field resets to an empty list, not an empty string, so the
-    // type of values[name] stays stable across a reset.
-    const empty = isMultiValueField(element as HTMLInputElement) ? [] : '';
-    resetValues[name] = { value: empty, name };
-  }
-  dispatch?.({
-    type: 'reset',
-    values: resetValues,
-    errors: {},
-    numberOfRequiredFields
+  // Wait until the submit event is over: React (onSubmit, form actions) and
+  // the browser (a native post) read the form's data after rapid-form's
+  // listener, and with a real click even a resolved promise runs before them.
+  setTimeout(() => {
+    ref.reset();
+    const resetValues: State['values'] = {};
+    for (const element of Array.from(elements)) {
+      const name = element.getAttribute('name');
+      if (name == null) continue;
+      // A list-valued field resets to an empty list, not an empty string, so the
+      // type of values[name] stays stable across a reset.
+      const empty = isMultiValueField(element as HTMLInputElement) ? [] : '';
+      resetValues[name] = { value: empty, name };
+    }
+    dispatch?.({
+      type: 'reset',
+      values: resetValues,
+      errors: {},
+      numberOfRequiredFields
+    });
   });
 }
 
