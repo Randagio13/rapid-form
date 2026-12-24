@@ -131,3 +131,33 @@ test('resolver: nothing is submitted while the schema fails', async () => {
   expect(action).not.toHaveBeenCalled();
   expect(sinkQuery()).not.toContain('email');
 });
+
+test('per-field: a failing custom rule blocks the submit and takes focus', async () => {
+  const onSubmit = vi.fn();
+  function RuleForm() {
+    const { refValidation } = useRapidForm();
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+        ref={(ref) =>
+          refValidation(ref, {
+            validations: { code: { validation: ({ value }) => value === 'ok' } }
+          })
+        }
+      >
+        <input name="code" data-testid="email" />
+        <button type="submit">Send</button>
+      </form>
+    );
+  }
+  render(<RuleForm />);
+  await submit('nope');
+  await expect.poll(() => document.activeElement).toBe(field());
+  await settle();
+  expect(onSubmit).not.toHaveBeenCalled();
+  await submit('ok');
+  await expect.poll(() => onSubmit.mock.calls.length).toBe(1);
+});
