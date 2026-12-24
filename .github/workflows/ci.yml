@@ -33,6 +33,16 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # tsdown targets ES2020, but it only lowers syntax: a newer built-in in
+      # the source (Biome's autofix once wrote Object.hasOwn) ships as is.
+      - name: Check dist is ES2020
+        run: |
+          if grep -rnoE 'Object\.hasOwn\(|\.replaceAll\(|\.at\(|\.findLast(Index)?\(|structuredClone\(|Promise\.any\(|\?\?=|\|\|=|&&=' \
+            packages/rapid-form/dist --include='*.js' --include='*.cjs'; then
+            echo "::error::dist uses features newer than ES2020 (see above)"
+            exit 1
+          fi
+
       - name: Test & Coverage
         run: pnpm rapid-form:test:coverage
 

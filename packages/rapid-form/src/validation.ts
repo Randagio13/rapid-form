@@ -200,7 +200,9 @@ function own<T>(
   map: Record<string, T> | undefined,
   key: string
 ): T | undefined {
-  return map && Object.hasOwn(map, key) ? map[key] : undefined;
+  // Not hasOwnProperty.call: Biome's autofix turns it into Object.hasOwn
+  // (ES2022), past our ES2020 target. CI checks dist for features like it.
+  return map && Object.getOwnPropertyDescriptor(map, key)?.value;
 }
 
 /** A field's entry in `errors`: valid without a message, invalid with one. */
