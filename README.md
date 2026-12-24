@@ -47,7 +47,7 @@ yarn add rapid-form
 pnpm add rapid-form
 ```
 
-**Peer dependencies:** React ≥16.9
+**Peer dependencies:** React ≥18
 
 ## Quick Start
 
