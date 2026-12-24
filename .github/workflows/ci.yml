@@ -43,8 +43,44 @@ jobs:
             exit 1
           fi
 
+      # The README promises ~2 kB: fail past 2,100 B of min+gzip core.
+      - name: Check bundle size
+        run: |
+          size=$(gzip -9c packages/rapid-form/dist/index.js | wc -c | tr -d ' ')
+          echo "dist/index.js: $size B min+gzip (limit 2100 B)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt 2100 ]; then
+            echo "::error::dist/index.js is $size B min+gzip, over the 2100 B limit"
+            exit 1
+          fi
+
       - name: Test & Coverage
         run: pnpm rapid-form:test:coverage
+
+  browsers:
+    name: Test (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4 # version from package.json packageManager
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Install browsers
+        run: pnpm --filter rapid-form exec playwright install --with-deps chromium firefox webkit
+
+      # Real clicks in real browsers: jsdom misses how a trusted submit runs.
+      - name: Test
+        run: pnpm --filter rapid-form test:browser
 
   react-18:
     name: Test (React 18)
