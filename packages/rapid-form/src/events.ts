@@ -1,9 +1,13 @@
+import type { ValidationProps } from './validation.js';
+
 type EventHandler = (event: Event) => void;
 type EventListenersMap = { [event: string]: EventHandler };
 
 const eventListeners = new WeakMap<Element, EventListenersMap>();
 const observers = new WeakMap<Element, MutationObserver>();
 const registeredNames = new WeakMap<Element, Set<string>>();
+const configs = new WeakMap<Element, NonNullable<ValidationProps['config']>>();
+const resolverRuns = new WeakMap<Element, number>();
 
 export function addTrackedEventListener(
   element: Element,
@@ -16,7 +20,7 @@ export function addTrackedEventListener(
 }
 
 export function hasEventListener(element: Element, event: string): boolean {
-  return eventListeners.has(element) && !!eventListeners.get(element)?.[event];
+  return !!eventListeners.get(element)?.[event];
 }
 
 export function registerFieldName(form: Element, name: string): void {
@@ -39,4 +43,33 @@ export function disconnectObserver(element: Element | null): void {
   if (!element) return;
   observers.get(element)?.disconnect();
   observers.delete(element);
+}
+
+/**
+ * The config from the latest validation() call. Listeners are attached once,
+ * so they read it at event time instead of keeping the first render's config.
+ */
+export function setConfig(
+  form: Element,
+  config: ValidationProps['config']
+): void {
+  configs.set(form, config ?? {});
+}
+
+export function getConfig(
+  form: Element
+): NonNullable<ValidationProps['config']> {
+  return configs.get(form) ?? {};
+}
+
+/** Start a resolver run for `form` and return its number. */
+export function startResolverRun(form: Element): number {
+  const run = (resolverRuns.get(form) ?? 0) + 1;
+  resolverRuns.set(form, run);
+  return run;
+}
+
+/** Whether `run` is still the latest resolver run for `form`. */
+export function isLatestResolverRun(form: Element, run: number): boolean {
+  return resolverRuns.get(form) === run;
 }

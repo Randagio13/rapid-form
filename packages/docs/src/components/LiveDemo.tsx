@@ -224,9 +224,10 @@ export default function LiveDemo() {
           </span>
         </span>
       </label>
-      {/* New settings mean a fresh form: listeners are wired once. */}
+      {/* A new eventType needs fresh listeners; the email rule does not:
+          rapid-form reads the latest config on every event. */}
       <DemoForm
-        key={`${eventType}-${customEmail}`}
+        key={eventType}
         eventType={eventType}
         customEmail={customEmail}
       />
