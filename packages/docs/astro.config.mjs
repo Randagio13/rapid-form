@@ -1,3 +1,4 @@
+import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 
@@ -5,7 +6,12 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://randagio13.github.io',
   base: 'rapid-form',
+  vite: {
+    // The live demo imports rapid-form's source (@rapid-form): use one React.
+    resolve: { dedupe: ['react', 'react-dom'] }
+  },
   integrations: [
+    react(),
     starlight({
       title: 'Rapid Form',
       customCss: ['./src/styles/custom.css'],
