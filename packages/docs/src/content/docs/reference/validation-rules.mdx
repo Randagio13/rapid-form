@@ -3,13 +3,21 @@ title: Validation rules
 description: The checks Rapid Form applies to required fields by default, and how to replace any of them with your own.
 ---
 
-Rapid Form validates every field that has a `name` and `required`, on the `input` event by default (see [`eventType`](/rapid-form/reference/api-reference/)). Each field type gets one built-in check.
+Rapid Form validates every field that has a `name` and `required`, on the `input` event by default (see [`eventType`](/rapid-form/reference/api-reference/)). A field is valid when it passes **both** the browser's own constraints and Rapid Form's built-in check for its type.
 
 ## Built-in rules
 
+**The browser's constraints, on every field.** Whatever HTML already says about a field is checked, through the browser's [constraint validation](https://developer.mozilla.org/en-US/docs/Web/HTML/Constraint_validation) (`element.validity.valid`): `type` (`email`, `url`, `number`…), `pattern`, `minlength` and `maxlength`, `min`, `max` and `step`.
+
+:::note[New in 5.2.0]
+Before 5.2.0 only email fields used the browser's constraints; on other fields, attributes like `pattern` or `min` were ignored.
+:::
+
+**Rapid Form's check for the field type**, on top:
+
 | Field | Valid when |
 |---|---|
-| `type="email"` | The browser's own email check passes (`element.validity.valid`). |
+| `type="email"` | The browser's email check passes (no extra rule). |
 | `type="password"` | It has **more than 6** characters (7 or more). |
 | `type="checkbox"` | It is checked. |
 | Radio group | One option of the group is selected. |
@@ -20,25 +28,25 @@ Rapid Form validates every field that has a `name` and `required`, on the `input
 
 For email fields Rapid Form does not use a regex of its own: it asks the browser, which applies the [HTML standard's rule](https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address). That rule allows a domain without a dot, so `user@localhost` and `a.a@c` are **valid**: they are real addresses on a local network, but not on the public internet.
 
-Because it is the browser's check, the usual HTML attributes on an email field take part in it: `pattern`, `minlength`, `maxlength`.
+To be stricter, use one of the options below.
 
 ## Changing a rule
 
 Pick the lighter option that does the job.
 
-### An HTML attribute (email fields)
+### An HTML attribute
 
-To accept only addresses whose domain has a dot, add a `pattern`. No JavaScript involved:
+The browser's constraints apply to every field, so an attribute is often enough. To accept only addresses whose domain has a dot, add a `pattern`. No JavaScript involved:
 
 ```html
 <input type="email" name="email" required pattern="[^@\s]+@[^@\s]+\.[^@\s]+" />
 ```
 
-This works for email fields only: for other field types Rapid Form checks that the field is not empty and does not read `pattern`.
+The same goes for any field: `pattern="[A-Z]{3}"` on a code, `minlength="8"` on a password, `min="18"` on an age, `type="url"` on a website.
 
-### A `validations` entry (any field)
+### A `validations` entry
 
-A `validation` function replaces the built-in rule for that field, and `message` sets the error text. This one keeps the browser's email check and adds the dot rule:
+For anything an attribute cannot express, a `validation` function replaces the built-in rules for that field (the browser's constraints included), and `message` sets the error text. This one keeps the browser's email check and adds the dot rule:
 
 ```tsx
 refValidation(ref, {

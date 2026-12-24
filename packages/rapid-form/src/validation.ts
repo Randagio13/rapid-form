@@ -2,10 +2,14 @@ import type { Dispatch } from 'react';
 import {
   addTrackedEventListener,
   disconnectObserver,
+  getConfig,
   getRegisteredNames,
   hasEventListener,
+  isLatestResolverRun,
   registerFieldName,
-  setObserver
+  setConfig,
+  setObserver,
+  startResolverRun
 } from './events.js';
 import type { Action, State } from './reducer.js';
 
@@ -87,10 +91,10 @@ function inputValidation({
   value,
   element
 }: InputValidationProps): boolean {
+  // The browser's own constraints first, for every field: type (email, url,
+  // number…), pattern, minlength/maxlength, min/max, step.
+  if (element.validity?.valid === false) return false;
   switch (type) {
-    case 'email':
-      // Use native browser validation — no custom regex, no ReDoS risk.
-      return element.validity.valid;
     case 'password':
       return typeof value === 'string' && value.length > 6;
     case 'checkbox':
@@ -203,16 +207,21 @@ function collectFormValues(
 
 /**
  * Run the resolver, dispatch errors for every field, and return whether all
- * fields passed validation.
+ * fields passed validation. A run overtaken by a newer one dispatches nothing
+ * and returns false.
  */
 async function dispatchResolverResults(
+  form: HTMLFormElement,
   resolver: SchemaResolver,
-  elements: HTMLFormControlsCollection,
   dispatch: Dispatch<Action> | undefined,
   numberOfRequiredFields: number
 ): Promise<boolean> {
-  const formValues = collectFormValues(elements);
+  const run = startResolverRun(form);
+  const formValues = collectFormValues(form.elements);
   const resolverErrors = await Promise.resolve(resolver(formValues));
+  // A newer run started while this one was pending (e.g. a slow async check
+  // for an older value): its result wins, this one is stale.
+  if (!isLatestResolverRun(form, run)) return false;
   const newErrors: State['errors'] = {};
   const newValues: State['values'] = {};
   for (const [name, value] of Object.entries(formValues)) {
@@ -276,9 +285,11 @@ function resetForm(
 export function validation({ ref, dispatch, config }: ValidationProps): void {
   const elements = ref.elements;
   const eventType = config?.eventType ?? 'input';
-  const resetOnSubmit = config?.resetOnSubmit ?? true;
-  const resolver = config?.resolver;
   const trackUnvalidatedFields = config?.trackUnvalidatedFields ?? false;
+  // Listeners are attached once and read this at event time, so a config
+  // built from props or state (a validation, a translated message, a
+  // resolver) is always the current one.
+  setConfig(ref, config);
 
   // Counts distinct names, not elements: a radio group marks `required` on
   // every member but is one field. Unnamed elements are skipped — they are
@@ -292,16 +303,13 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
         .filter((name) => name != null && name !== '')
     ).size;
 
-  // Sync cleanup: dispatch removeField for names that were registered but are no longer in the DOM.
-  // This runs on every re-render (React calls the ref callback each render), so it reliably
-  // catches fields removed by React state changes.
-  const currentNames = new Set<string>();
-  for (const el of Array.from(elements)) {
-    const n = el.getAttribute('name');
-    if (n) currentNames.add(n);
-  }
-  for (const name of getRegisteredNames(ref)) {
-    if (!currentNames.has(name)) {
+  // Drop fields that were registered but are no longer in the DOM.
+  const pruneRemoved = (): void => {
+    const present = new Set(
+      Array.from(elements, (el) => el.getAttribute('name')).filter(Boolean)
+    );
+    for (const name of getRegisteredNames(ref)) {
+      if (present.has(name)) continue;
       dispatch?.({
         type: 'removeField',
         name,
@@ -309,18 +317,20 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
       });
       getRegisteredNames(ref).delete(name);
     }
-  }
+  };
+  // Runs on every re-render (React calls the ref callback each render), so it
+  // reliably catches fields removed by React state changes.
+  pruneRemoved();
 
-  // Submit listener
-  const needsSubmitListener = resolver != null || resetOnSubmit;
-  if (needsSubmitListener && !hasEventListener(ref, 'submit')) {
+  if (!hasEventListener(ref, 'submit')) {
     addTrackedEventListener(ref, 'submit', (e) => {
+      const { resolver, resetOnSubmit = true } = getConfig(ref);
       const numberOfRequiredFields = countRequired();
       if (resolver) {
         e.preventDefault();
         void dispatchResolverResults(
+          ref,
           resolver,
-          elements,
           dispatch,
           numberOfRequiredFields
         )
@@ -330,92 +340,74 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
             }
           })
           .catch(console.error);
-      } else {
+      } else if (resetOnSubmit) {
         resetForm(ref, elements, dispatch, numberOfRequiredFields);
       }
     });
   }
 
+  const onFieldEvent = (e: Event): void => {
+    const latest = getConfig(ref);
+    if (latest.resolver) {
+      // Resolver mode: run the full resolver over every field.
+      void dispatchResolverResults(
+        ref,
+        latest.resolver,
+        dispatch,
+        countRequired()
+      ).catch(console.error);
+      return;
+    }
+    const target = e.target as HTMLInputElement;
+    const name = target.name;
+    const rule = latest.validations?.[name];
+    const val = fieldValue(target);
+    const isValid = resolveValidity({
+      target,
+      elements,
+      isValidated: target.hasAttribute('required') || rule != null,
+      customValidation: rule?.validation
+    });
+    dispatch?.({
+      type: isValid ? 'setValue' : 'setError',
+      values: { [name]: { name, value: val } },
+      errors: {
+        [name]: isValid
+          ? { name, value: val, isInvalid: false, message: '' }
+          : {
+              name,
+              value: val,
+              isInvalid: true,
+              errorType: 'invalidFormat',
+              message: rule?.message ?? 'Invalid format or required field'
+            }
+      },
+      numberOfRequiredFields: countRequired()
+    });
+  };
+
   // Field event listeners. Idempotent (guarded by hasEventListener), so it can
   // run both on every validation() call and from the MutationObserver when
   // fields mount after the initial render. Returns how many fields got wired.
+  // Resolver mode wires every named field; per-field mode wires required and
+  // custom-validated fields, plus every named field with trackUnvalidatedFields.
   const attachFieldListeners = (): number => {
     let wired = 0;
     for (const element of Array.from(elements)) {
       const name = element.getAttribute('name');
       if (!name) continue;
-
-      if (resolver) {
-        // Resolver mode: attach to every named field; run the full resolver.
-        const elementEventType =
-          config?.validations?.[name]?.eventType ?? eventType;
-        if (hasEventListener(element, elementEventType)) continue;
-        registerFieldName(ref, name);
-        wired++;
-        addTrackedEventListener(element, elementEventType, () => {
-          void dispatchResolverResults(
-            resolver,
-            elements,
-            dispatch,
-            countRequired()
-          ).catch(console.error);
-        });
-      } else {
-        // Per-field mode: attach to required / custom-validated fields, plus
-        // every named field when trackUnvalidatedFields is on.
-        const isRequired = element.hasAttribute('required');
-        const hasCustomValidation = config?.validations?.[name] != null;
-        const isValidated = isRequired || hasCustomValidation;
-        if (!isValidated && !trackUnvalidatedFields) continue;
-        const elementEventType =
-          config?.validations?.[name]?.eventType ?? eventType;
-        if (hasEventListener(element, elementEventType)) continue;
-        registerFieldName(ref, name);
-        wired++;
-        addTrackedEventListener(element, elementEventType, (e) => {
-          const target = e.target as HTMLInputElement;
-          const val = fieldValue(target);
-          const numberOfRequiredFields = countRequired();
-          const isValid = resolveValidity({
-            target,
-            elements,
-            isValidated,
-            customValidation: config?.validations?.[target.name]?.validation
-          });
-          if (isValid === false) {
-            dispatch?.({
-              type: 'setError',
-              values: { [target.name]: { name: target.name, value: val } },
-              errors: {
-                [target.name]: {
-                  name: target.name,
-                  value: val,
-                  isInvalid: true,
-                  errorType: 'invalidFormat',
-                  message:
-                    config?.validations?.[target.name]?.message ??
-                    'Invalid format or required field'
-                }
-              },
-              numberOfRequiredFields
-            });
-          } else {
-            dispatch?.({
-              type: 'setValue',
-              values: { [target.name]: { name: target.name, value: val } },
-              errors: {
-                [target.name]: {
-                  name: target.name,
-                  value: val,
-                  isInvalid: false,
-                  message: ''
-                }
-              },
-              numberOfRequiredFields
-            });
-          }
-        });
-      }
+      const rule = config?.validations?.[name];
+      const wanted =
+        config?.resolver != null ||
+        trackUnvalidatedFields ||
+        element.hasAttribute('required') ||
+        rule != null;
+      if (!wanted) continue;
+      const elementEventType = rule?.eventType ?? eventType;
+      if (hasEventListener(element, elementEventType)) continue;
+      registerFieldName(ref, name);
+      wired++;
+      addTrackedEventListener(element, elementEventType, onFieldEvent);
     }
     return wired;
   };
@@ -433,21 +425,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
   const observer = new MutationObserver(() => {
     // Wire any fields that mounted since the last validation() run.
     const wired = attachFieldListeners();
-    const names = new Set<string>();
-    for (const el of Array.from(elements)) {
-      const n = el.getAttribute('name');
-      if (n) names.add(n);
-    }
-    for (const name of getRegisteredNames(ref)) {
-      if (!names.has(name)) {
-        dispatch?.({
-          type: 'removeField',
-          name,
-          numberOfRequiredFields: countRequired()
-        });
-        getRegisteredNames(ref).delete(name);
-      }
-    }
+    pruneRemoved();
     if (wired > 0) {
       // Fields appeared without a form re-render: sync numberOfRequiredFields
       // so consumers relying on it see the late-mounted fields.
