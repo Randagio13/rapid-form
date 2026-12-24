@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 import { type ElementType, Form } from './utils/FormComponent.js';
@@ -24,8 +24,10 @@ describe('Default settings', () => {
     expect(inputError.textContent).toBe('');
     const submitButton = screen.getByTestId('submit-button');
     await fireEvent.submit(submitButton);
-    input = screen.getByTestId('input-text');
-    expect(input).toHaveProperty('value', '');
+    // The reset runs right after the submit event, not inside it.
+    await waitFor(() =>
+      expect(screen.getByTestId('input-text')).toHaveProperty('value', '')
+    );
   });
 
   test('Input type text by blur event with no errors and reset', async () => {
@@ -442,8 +444,9 @@ describe('Default settings', () => {
     expect(textareaError.textContent).toBe('');
     const submitButton = screen.getByTestId('submit-button');
     await fireEvent.submit(submitButton);
-    input = screen.getByTestId('input-email');
-    expect(input).toHaveProperty('value', '');
+    await waitFor(() =>
+      expect(screen.getByTestId('input-email')).toHaveProperty('value', '')
+    );
     inputPassword = screen.getByTestId('input-password');
     expect(inputPassword).toHaveProperty('value', '');
     textarea = screen.getByTestId('textarea-element');

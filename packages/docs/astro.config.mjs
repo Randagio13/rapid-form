@@ -44,6 +44,7 @@ export default defineConfig({
             { label: 'Schema Validation', slug: 'guides/schema-validation' },
             { label: 'Dynamic Fields', slug: 'guides/dynamic-fields' },
             { label: 'TypeScript', slug: 'guides/typescript' },
+            { label: 'React 19 & Next.js', slug: 'guides/react-19-and-nextjs' },
             { label: 'Styling Errors', slug: 'guides/styling-errors' }
           ]
         },

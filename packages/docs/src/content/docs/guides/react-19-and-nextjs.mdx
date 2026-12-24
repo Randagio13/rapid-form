@@ -1,0 +1,123 @@
+---
+title: React 19 & Next.js
+description: Use Rapid Form with React 19 form actions, useActionState, Server Actions and the Next.js App Router.
+---
+
+Rapid Form works with React 19 and the Next.js App Router, including form actions and Server Actions. Checked with React 19.3 and Next.js 16.5, in development (Strict Mode) and in a production build.
+
+:::note[Form actions need 5.2.1]
+Before 5.2.1, Rapid Form cleared the form before React read its data, so a form `action` (or a native `method="post"`) received empty fields. Update with `npm i rapid-form@latest`.
+:::
+
+## Client components
+
+`useRapidForm` is a hook, so the component that calls it needs `'use client'`. The page around it can stay a Server Component:
+
+```tsx
+// components/SignupForm.tsx
+'use client'
+import { useRapidForm } from 'rapid-form'
+
+export function SignupForm() {
+  const { refValidation, errors } = useRapidForm()
+  return (
+    <form ref={(ref) => refValidation(ref)}>
+      <input name="email" type="email" required />
+      {errors['email']?.isInvalid && <p>{errors['email'].message}</p>}
+      <button>Sign up</button>
+    </form>
+  )
+}
+```
+
+```tsx
+// app/signup/page.tsx — a Server Component
+import { SignupForm } from '@/components/SignupForm'
+
+export default function Page() {
+  return <SignupForm />
+}
+```
+
+Importing `rapid-form` on the server is safe: it touches the DOM only when the form mounts in the browser.
+
+## Form actions and Server Actions
+
+Pass the action to `<form action>` as usual and the ref to Rapid Form. Rapid Form gives live feedback while the user types; React submits the form and calls your action with its data.
+
+```ts
+// app/actions.ts
+'use server'
+
+export async function subscribe(_prev: unknown, formData: FormData) {
+  const email = String(formData.get('email'))
+  // Validate again here: browser checks help the user, they do not protect the server.
+  // ...save the address...
+  return { ok: true, email }
+}
+```
+
+```tsx
+// components/SubscribeForm.tsx
+'use client'
+import { useActionState } from 'react'
+import { useRapidForm } from 'rapid-form'
+import { subscribe } from '@/app/actions'
+
+export function SubscribeForm() {
+  const { refValidation, errors } = useRapidForm()
+  const [state, formAction, pending] = useActionState(subscribe, null)
+
+  return (
+    <form action={formAction} ref={(ref) => refValidation(ref)}>
+      <input name="email" type="email" required />
+      {errors['email']?.isInvalid && <p>{errors['email'].message}</p>}
+      <button disabled={pending}>Subscribe</button>
+      {state?.ok && <p>Subscribed {state.email}.</p>}
+    </form>
+  )
+}
+```
+
+A client function works the same way: `<form action={(formData) => ...}>`.
+
+### Keep `resetOnSubmit` on
+
+After an action succeeds, React itself clears the form's fields. Keep Rapid Form's `resetOnSubmit` at its default (`true`) so `values` and `errors` are cleared too. With `resetOnSubmit: false` the fields end up empty while `values` still holds what was typed.
+
+## With a schema resolver
+
+With a [`resolver`](/rapid-form/guides/schema-validation/), Rapid Form stops the browser's submit to wait for the schema, so a form `action` does not run. Call the action from `onSubmit` instead, once the data passes the schema:
+
+```tsx
+'use client'
+import { startTransition, useActionState } from 'react'
+import { useRapidForm } from 'rapid-form'
+import { zodResolver } from 'rapid-form/resolvers/zod'
+import { z } from 'zod'
+import { subscribe } from '@/app/actions'
+
+const schema = z.object({ email: z.email('Enter a valid email') })
+
+export function SubscribeForm() {
+  const { refValidation, errors } = useRapidForm()
+  const [state, formAction] = useActionState(subscribe, null)
+
+  return (
+    <form
+      ref={(ref) => refValidation(ref, { resolver: zodResolver(schema) })}
+      onSubmit={(e) => {
+        const data = new FormData(e.currentTarget)
+        if (!schema.safeParse(Object.fromEntries(data)).success) return
+        startTransition(() => formAction(data))
+      }}
+    >
+      <input name="email" />
+      {errors['email'] && <p>{errors['email'].message}</p>}
+      <button>Subscribe</button>
+    </form>
+  )
+}
+```
+
+The same schema can validate the data again inside the Server Action.
