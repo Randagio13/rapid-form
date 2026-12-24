@@ -30,7 +30,10 @@ export function getRegisteredNames(form: Element): Set<string> {
 
 function setOf(map: WeakMap<Element, Set<string>>, key: Element): Set<string> {
   let set = map.get(key);
-  if (!set) map.set(key, (set = new Set()));
+  if (!set) {
+    set = new Set();
+    map.set(key, set);
+  }
   return set;
 }
 
