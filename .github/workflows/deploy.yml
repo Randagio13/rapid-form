@@ -20,7 +20,7 @@ jobs:
         uses: withastro/action@v3
         with:
           path: ./packages/docs
-          package-manager: pnpm@latest
+          package-manager: pnpm@11.25.0 # keep in step with package.json packageManager
           node-version: "22"
 
   deploy:
