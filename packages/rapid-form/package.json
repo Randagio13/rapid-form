@@ -37,7 +37,7 @@
     }
   },
   "sideEffects": false,
-  "description": "The best way to make a rapid form with react hooks",
+  "description": "Lightweight React form validation that reads the rules your HTML already has. One hook, one ref, no register(): a ~2KB, zero-dependency alternative to react-hook-form. Zod and Yup optional.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Randagio13/rapid-form.git",
@@ -46,15 +46,20 @@
   "author": "Alessandro Casazza <imasterale@gmail.com>",
   "license": "MIT",
   "keywords": [
-    "rapid-form",
     "react",
+    "react-hooks",
     "hooks",
     "form",
     "forms",
     "form-validation",
     "validation",
+    "html5-validation",
+    "constraint-validation",
+    "react-form",
     "typescript",
-    "react-hooks"
+    "zod",
+    "yup",
+    "lightweight"
   ],
   "files": [
     "dist",
