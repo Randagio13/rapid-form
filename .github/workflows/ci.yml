@@ -35,3 +35,29 @@ jobs:
 
       - name: Test & Coverage
         run: pnpm rapid-form:test:coverage
+
+  react-18:
+    name: Test (React 18)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4 # version from package.json packageManager
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      # The oldest React in peerDependencies. Tests that need React 19 skip themselves.
+      - name: Use React 18
+        run: pnpm --filter rapid-form add -D react@^18 react-dom@^18 @types/react@^18 @types/react-dom@^18
+
+      - name: Test
+        run: pnpm --filter rapid-form test

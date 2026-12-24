@@ -1,0 +1,33 @@
+---
+title: Migration from v5 to v6
+description: A reference page for migrating from Rapid Form v5 to v6.
+---
+
+v6 has two breaking changes. Most apps need no code change.
+
+## React 18 or later
+
+`react` and `react-dom` must be 18 or later. React 16 and 17 are no longer supported: the test suite runs on React 18 and 19 only.
+
+## Submitting with a `resolver`
+
+Only forms that use a [`resolver`](/rapid-form/guides/schema-validation/) are affected.
+
+| | v5 | v6 |
+|---|---|---|
+| `onSubmit` | Runs on every submit, before the schema answers | Runs once, only when the schema passes |
+| `<form action>` (React 19, Server Actions, a URL) | Never runs | Runs once, only when the schema passes |
+| A form with no `action` | Never reloads the page | Never reloads the page |
+
+## Do you need to change anything?
+
+**No, if** your `onSubmit` sends the data: it now only receives data that passed the schema, which is what you wanted.
+
+**Yes, if** your code must react when the schema fails, for example to count failed attempts: `onSubmit` no longer runs then. Read `errors` from `useRapidForm` instead.
+
+**You can delete code if** you called the action from `onSubmit` to work around v5. Pass the action to `<form action>` instead:
+
+```diff lang="tsx"
+- <form onSubmit={(e) => { /* check, then */ startTransition(() => formAction(new FormData(e.currentTarget))) }}>
++ <form action={formAction}>
+```

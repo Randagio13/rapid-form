@@ -287,6 +287,9 @@ function resetForm(
   });
 }
 
+// Forms being re-submitted by rapid-form after their schema passed.
+const passedSchema = new WeakSet<HTMLFormElement>();
+
 export function validation({ ref, dispatch, config }: ValidationProps): void {
   const elements = ref.elements;
   const eventType = config?.eventType ?? 'input';
@@ -331,8 +334,25 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     addTrackedEventListener(ref, 'submit', (e) => {
       const { resolver, resetOnSubmit = true } = getConfig(ref);
       const numberOfRequiredFields = countRequired();
-      if (resolver) {
+      const submitter = (e as SubmitEvent).submitter;
+      if (resolver && passedSchema.has(ref)) {
+        // Our own re-submit: React (onSubmit, form actions) and the browser
+        // take it from here. A form with no action of its own still does not
+        // reload the page.
+        if (
+          !ref.hasAttribute('action') &&
+          !submitter?.hasAttribute('formaction')
+        ) {
+          e.preventDefault();
+        }
+        if (resetOnSubmit) {
+          resetForm(ref, elements, dispatch, numberOfRequiredFields);
+        }
+      } else if (resolver) {
+        // Hold the submit, hidden from onSubmit and form actions, until the
+        // schema answers; submit again only if it passes.
         e.preventDefault();
+        e.stopPropagation();
         void dispatchResolverResults(
           ref,
           resolver,
@@ -340,9 +360,20 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
           numberOfRequiredFields
         )
           .then((isValid) => {
-            if (isValid && resetOnSubmit) {
-              resetForm(ref, elements, dispatch, numberOfRequiredFields);
-            }
+            if (!isValid) return;
+            // After the event: a sync schema answers while the first submit
+            // is still being dispatched, and the browser ignores a
+            // requestSubmit() from inside it.
+            setTimeout(() => {
+              passedSchema.add(ref);
+              try {
+                const button = submitter as HTMLButtonElement | null;
+                if (button?.form === ref) ref.requestSubmit(button);
+                else ref.requestSubmit();
+              } finally {
+                passedSchema.delete(ref);
+              }
+            });
           })
           .catch(console.error);
       } else if (resetOnSubmit) {

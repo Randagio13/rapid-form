@@ -68,6 +68,10 @@ export default defineConfig({
             {
               label: 'Migration v4 → v5',
               slug: 'reference/migration-from-v4-to-v5'
+            },
+            {
+              label: 'Migration v5 → v6',
+              slug: 'reference/migration-from-v5-to-v6'
             }
           ]
         }

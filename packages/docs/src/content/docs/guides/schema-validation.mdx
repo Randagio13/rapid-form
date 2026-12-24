@@ -172,6 +172,31 @@ A form-level error blocks the submit like any other error, and it disappears as 
 
 ---
 
+## Submitting
+
+When the form is submitted, Rapid Form holds the submit until the resolver answers (even an async one):
+
+- **The schema passes:** Rapid Form submits the form again, with the same submit button. Your `onSubmit`, a React 19 form `action` or a Server Action, or a native `<form action="/url">` then runs once, with the form's data.
+- **The schema fails:** nothing else runs. The errors show up and the form keeps its values.
+
+So `onSubmit` runs only with data that passed the schema, and a form with no `action` never reloads the page.
+
+```tsx
+<form
+  ref={(ref) => refValidation(ref, { resolver: zodResolver(schema) })}
+  onSubmit={(e) => {
+    e.preventDefault()
+    send(new FormData(e.currentTarget)) // already valid
+  }}
+>
+```
+
+:::note[Changed in 6.0]
+Before 6.0, `onSubmit` ran on every submit, before the schema answered, and a form `action` never ran.
+:::
+
+---
+
 ## Combining resolver with `resetOnSubmit`
 
 The resolver respects `resetOnSubmit` (defaults to `true`). The form resets only when the resolver returns **no errors**:
@@ -190,7 +215,7 @@ refValidation(ref, {
 | Scenario | Result |
 |----------|--------|
 | Field event fires | Resolver runs with all current values; errors update immediately |
-| Submit with errors | `e.preventDefault()` called; errors shown; form not reset |
-| Submit with no errors | Form resets (if `resetOnSubmit: true`) |
+| Submit with errors | Submit stopped; `onSubmit` and `action` do not run; errors shown; form not reset |
+| Submit with no errors | Form submitted again: `onSubmit` / `action` run once; then the form resets (if `resetOnSubmit: true`) |
 | Rule not tied to a field fails | Error under `errors['']`; submit blocked |
 | `resolver` + `validations` | `resolver` takes precedence; `validations` is ignored |

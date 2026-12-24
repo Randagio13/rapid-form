@@ -3,7 +3,7 @@ title: React 19 & Next.js
 description: Use Rapid Form with React 19 form actions, useActionState, Server Actions and the Next.js App Router.
 ---
 
-Rapid Form works with React 19 and the Next.js App Router, including form actions and Server Actions. Checked with React 19.3 and Next.js 16.5, in development (Strict Mode) and in a production build.
+Rapid Form works with React 19 and the Next.js App Router, including form actions and Server Actions. Checked with React 19.3 and Next.js 16.5, in development (Strict Mode) and in a production build. Rapid Form supports React 18 and later; form actions need React 19.
 
 :::note[Form actions need 5.2.1]
 Before 5.2.1, Rapid Form cleared the form before React read its data, so a form `action` (or a native `method="post"`) received empty fields. Update with `npm i rapid-form@latest`.
@@ -87,11 +87,11 @@ After an action succeeds, React itself clears the form's fields. Keep Rapid Form
 
 ## With a schema resolver
 
-With a [`resolver`](/rapid-form/guides/schema-validation/), Rapid Form stops the browser's submit to wait for the schema, so a form `action` does not run. Call the action from `onSubmit` instead, once the data passes the schema:
+A [`resolver`](/rapid-form/guides/schema-validation/) works with form actions too, with no extra code. Rapid Form holds the submit until the schema answers, then submits the form again only if it passes, so the action runs once, with valid data:
 
 ```tsx
 'use client'
-import { startTransition, useActionState } from 'react'
+import { useActionState } from 'react'
 import { useRapidForm } from 'rapid-form'
 import { zodResolver } from 'rapid-form/resolvers/zod'
 import { z } from 'zod'
@@ -101,23 +101,23 @@ const schema = z.object({ email: z.email('Enter a valid email') })
 
 export function SubscribeForm() {
   const { refValidation, errors } = useRapidForm()
-  const [state, formAction] = useActionState(subscribe, null)
+  const [state, formAction, pending] = useActionState(subscribe, null)
 
   return (
     <form
+      action={formAction}
       ref={(ref) => refValidation(ref, { resolver: zodResolver(schema) })}
-      onSubmit={(e) => {
-        const data = new FormData(e.currentTarget)
-        if (!schema.safeParse(Object.fromEntries(data)).success) return
-        startTransition(() => formAction(data))
-      }}
     >
       <input name="email" />
       {errors['email'] && <p>{errors['email'].message}</p>}
-      <button>Subscribe</button>
+      <button disabled={pending}>Subscribe</button>
     </form>
   )
 }
 ```
 
 The same schema can validate the data again inside the Server Action.
+
+:::note[Needs 6.0]
+Before 6.0, a form `action` did not run when the form had a `resolver`.
+:::
