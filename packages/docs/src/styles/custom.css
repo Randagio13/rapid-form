@@ -16,7 +16,7 @@
 }
 
 /* Readable measure and even line breaks. */
-.sl-markdown-content :is(p, li) {
+.sl-markdown-content :is(p, li):not(:where(.not-content *)) {
   /* ch is the width of "0": 62ch renders ~75 real characters. */
   max-inline-size: 62ch;
   text-wrap: pretty;

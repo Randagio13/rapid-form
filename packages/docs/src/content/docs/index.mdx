@@ -19,6 +19,7 @@ hero:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import LiveDemo from '../../components/LiveDemo';
 
 <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginBottom: '2rem' }}>
   <a href="https://www.npmjs.com/package/rapid-form" target="_blank" rel="noopener">
@@ -36,6 +37,12 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 </div>
 
 ## See it in action
+
+This is rapid-form itself, running in the page. Type in the fields and watch what the hook returns. Switch to `blur` to see the re-renders stop while you type.
+
+<LiveDemo client:visible={{ rootMargin: "300px" }} />
+
+The code behind a form like this:
 
 ```tsx
 import { useRapidForm } from 'rapid-form';
@@ -65,7 +72,7 @@ That's the whole thing. No schema. No `register()`. No `Controller`. Just native
 
 <CardGrid stagger>
   <Card title="~2KB" icon="rocket">
-    Zero runtime dependencies. Ships in under 2KB minified and gzipped. react-hook-form is ~25KB. Your users will notice.
+    Zero runtime dependencies. Ships in under 2KB minified and gzipped. react-hook-form is ~10KB.
   </Card>
   <Card title="Native HTML" icon="document">
     Any element with `name` + `required` is automatically validated. No `register()`. No `Controller`. No wrappers.

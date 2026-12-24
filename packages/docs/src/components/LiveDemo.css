@@ -1,0 +1,224 @@
+.rf-demo {
+  container-type: inline-size;
+  margin-block: 1.5rem 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background: var(--sl-color-gray-7, var(--sl-color-black));
+  font-size: var(--sl-text-sm);
+  /* Mode switch (parent) and re-render count (form) share the first row. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1.5rem;
+}
+.rf-demo__hint,
+.rf-demo__body {
+  grid-column: 1 / -1;
+}
+
+.rf-demo code {
+  font-family: var(--__sl-font-mono, ui-monospace, monospace);
+  font-size: 0.875em;
+}
+
+/* Mode switch: native radios, styled as a segmented control. */
+.rf-demo__mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rf-demo__mode legend {
+  float: left;
+  margin-inline-end: 0.25rem;
+  color: var(--sl-color-gray-2);
+}
+.rf-demo__mode label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 999px;
+  color: var(--sl-color-gray-2);
+  cursor: pointer;
+}
+.rf-demo__mode input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rf-demo__mode label:has(input:checked) {
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+}
+.rf-demo__mode label:has(input:focus-visible) {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+/* Narrow: "Validate on" above the pills, so both pills and the count fit. */
+@container (max-width: 28rem) {
+  .rf-demo__mode legend {
+    float: none;
+    margin-block-end: 0.4rem;
+  }
+}
+.rf-demo__hint {
+  margin: 0.5rem 0 1.25rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--sl-color-gray-5);
+  color: var(--sl-color-gray-3);
+}
+
+.rf-demo__body {
+  display: grid;
+  gap: 1.5rem;
+}
+@container (min-width: 44rem) {
+  .rf-demo__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+/* Form */
+.rf-demo__form {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.rf-demo__field {
+  display: grid;
+  gap: 0.35rem;
+}
+.rf-demo__field label {
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+.rf-demo__field input {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+  font: inherit;
+  font-size: var(--sl-text-base);
+}
+.rf-demo__field input::placeholder {
+  color: var(--sl-color-gray-3);
+}
+.rf-demo__field input:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+  border-color: var(--sl-color-accent);
+}
+.rf-demo__field input[aria-invalid="true"] {
+  border-color: var(--sl-color-red);
+}
+.rf-demo__error {
+  margin: 0;
+  color: var(--sl-color-red-high);
+}
+.rf-demo__form button {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sl-color-text-accent);
+  color: var(--sl-color-black);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rf-demo__form button:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.rf-demo__form button:disabled {
+  background: var(--sl-color-gray-5);
+  color: var(--sl-color-gray-2);
+  cursor: not-allowed;
+}
+.rf-demo__status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--sl-color-green-high);
+}
+
+/* Live state */
+.rf-demo__state {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.rf-demo__renders {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--sl-color-gray-2);
+}
+.rf-demo__count {
+  padding: 0 0.4rem;
+  border-radius: 0.35rem;
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-2xl);
+  font-variant-numeric: tabular-nums;
+  animation: rf-demo-tick 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes rf-demo-tick {
+  from {
+    background: var(--sl-color-accent-low);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rf-demo__count {
+    animation: none;
+  }
+}
+.rf-demo__state table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.rf-demo__state caption {
+  margin-block-end: 0.5rem;
+  color: var(--sl-color-gray-2);
+  text-align: start;
+}
+.rf-demo__state th,
+.rf-demo__state td {
+  padding: 0.45rem 0.5rem 0.45rem 0;
+  border-block-end: 1px solid var(--sl-color-gray-6, var(--sl-color-gray-5));
+  text-align: start;
+  vertical-align: top;
+}
+.rf-demo__state thead th {
+  color: var(--sl-color-gray-3);
+  font-weight: 500;
+}
+.rf-demo__state th[scope="row"] {
+  font-weight: 400;
+}
+.rf-demo__value {
+  overflow-wrap: anywhere;
+  color: var(--sl-color-white);
+}
+.rf-demo__empty {
+  color: var(--sl-color-gray-3);
+}
+.rf-demo__good {
+  color: var(--sl-color-green-high);
+}
+.rf-demo__bad {
+  color: var(--sl-color-red-high);
+}
