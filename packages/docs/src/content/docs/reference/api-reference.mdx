@@ -15,13 +15,17 @@ import { useRapidForm } from 'rapid-form'
 const { refValidation, values, errors, numberOfRequiredFields } = useRapidForm()
 ```
 
+### Type argument
+
+`useRapidForm<Name>()` takes the form's field names as an optional union, for example `useRapidForm<'email' | 'password'>()`. Then `values`, `errors` and `config.validations` accept only those names, and each entry may be `undefined`. Without it, any name is accepted. It is checked by TypeScript only, not at runtime. See [Typing field names](/rapid-form/guides/typescript/#typing-field-names). Needs 6.1.
+
 ### Return values
 
 | Name | Type | Description |
 |------|------|-------------|
 | `refValidation` | `(ref: HTMLFormElement \| null, config?: Config) => void` | Attaches validation logic to a form element. Pass it as the form's `ref` callback. |
-| `values` | `Record<string, Value>` | Live map of every tracked field, keyed by the field's `name` attribute. |
-| `errors` | `Record<string, FieldError>` | Map of validation errors for each field, keyed by the field's `name` attribute. Only fields that have been interacted with appear here. |
+| `values` | `Record<string, Value>` (with `Name`: `Partial<Record<Name, Value>>`) | Live map of every tracked field, keyed by the field's `name` attribute. |
+| `errors` | `Record<string, FieldError>` (with `Name`: `Partial<Record<Name, FieldError>>`) | Map of validation errors for each field, keyed by the field's `name` attribute. Only fields that have been interacted with appear here. |
 | `numberOfRequiredFields` | `number` | Count of distinct **field names** that carry the `required` attribute in the attached form. A radio group counts once, however many members it has. Required elements without a `name` are not counted, since rapid-form never tracks them. |
 
 :::note[List-valued fields]

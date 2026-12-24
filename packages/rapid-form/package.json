@@ -72,7 +72,8 @@
     "test:coverage": "vitest run --coverage",
     "build": "tsdown",
     "build:watch": "tsdown --watch",
-    "test:browser": "vitest run --config vitest.browser.config.ts"
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "test:types": "tsc -p specs/types && tsc -p specs/types/tsconfig.loose.json"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
