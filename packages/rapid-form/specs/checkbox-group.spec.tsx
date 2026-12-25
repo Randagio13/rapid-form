@@ -97,3 +97,34 @@ test('reset empties the group to a list', async () => {
   await userEvent.click(screen.getByRole('button'));
   await waitFor(() => expect(api.values['toppings']?.value).toEqual([]));
 });
+
+function Consents() {
+  api = useRapidForm();
+  return (
+    <form ref={(ref) => api.refValidation(ref, { resetOnSubmit: false })}>
+      <label>
+        <input type="checkbox" name="consent" value="terms" required />
+        terms
+      </label>
+      <label>
+        <input type="checkbox" name="consent" value="news" />
+        news
+      </label>
+    </form>
+  );
+}
+
+test('required on some boxes: every box updates the group, judged as a whole', async () => {
+  render(<Consents />);
+  await click('news');
+  // news has no rule of its own, but terms is still unchecked.
+  expect(api.values['consent']?.value).toEqual(['news']);
+  expect(api.errors['consent']?.isInvalid).toBe(true);
+  expect(api.isValid).toBe(false);
+  await click('terms');
+  expect(api.errors['consent']?.isInvalid).toBe(false);
+  expect(api.isValid).toBe(true);
+  await click('news');
+  expect(api.values['consent']?.value).toEqual(['terms']);
+  expect(api.errors['consent']?.isInvalid).toBe(false);
+});
