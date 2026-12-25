@@ -2,7 +2,7 @@
   "private": true,
   "name": "docs",
   "type": "module",
-  "version": "6.5.0",
+  "version": "6.5.2",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
