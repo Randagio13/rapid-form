@@ -53,16 +53,12 @@ function DemoForm({
   eventType: EventType;
   customEmail: boolean;
 }) {
-  const { refValidation, values, errors } = useRapidForm();
+  const { refValidation, values, errors, isValid } = useRapidForm();
   const renders = useRef(0);
   renders.current += 1;
-  const rerenders = renders.current - 1; // the first render is the mount
+  // The mount is two renders: the first, then one with the form in place.
+  const rerenders = Math.max(0, renders.current - 2);
   const [sent, setSent] = useState(false);
-
-  const validCount = FIELDS.filter(
-    (f) => errors[f.name]?.isInvalid === false
-  ).length;
-  const allValid = validCount === FIELDS.length;
 
   return (
     <>
@@ -123,7 +119,7 @@ function DemoForm({
               </div>
             );
           })}
-          <button type="submit" disabled={!allValid}>
+          <button type="submit" disabled={!isValid}>
             Create account
           </button>
           <p className="rf-demo__status" aria-live="polite">
@@ -137,7 +133,8 @@ function DemoForm({
         >
           <table>
             <caption>
-              <code>values</code> and <code>errors</code>, live
+              <code>values</code>, <code>errors</code> and <code>isValid</code>,
+              live
             </caption>
             <thead>
               <tr>
@@ -180,6 +177,20 @@ function DemoForm({
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">
+                  <code>isValid</code>
+                </th>
+                {/* Every field's rule, untouched ones too: what a submit checks. */}
+                <td
+                  colSpan={2}
+                  className={isValid ? 'rf-demo__good' : 'rf-demo__bad'}
+                >
+                  <code>{String(isValid)}</code>
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </section>
       </div>

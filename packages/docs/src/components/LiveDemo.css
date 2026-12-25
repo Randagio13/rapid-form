@@ -248,6 +248,9 @@
 .rf-demo__state th[scope="row"] {
   font-weight: 400;
 }
+.rf-demo__state tfoot :is(th, td) {
+  border-block-end: 0;
+}
 .rf-demo__value {
   overflow-wrap: anywhere;
   color: var(--sl-color-white);
