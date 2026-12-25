@@ -39,6 +39,27 @@ export default defineConfig({
         })
       ],
       favicon: '/favicon.svg',
+      // The link preview on Slack, X, LinkedIn…: the same image as the repo's.
+      head: [
+        {
+          tag: 'meta',
+          attrs: {
+            property: 'og:image',
+            content:
+              'https://randagio13.github.io/rapid-form/social-preview.png'
+          }
+        },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1280' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '640' } },
+        {
+          tag: 'meta',
+          attrs: {
+            property: 'og:image:alt',
+            content:
+              'rapid-form: form validation for React, from the HTML you already write. ~2 kB, 0 dependencies, React 18+.'
+          }
+        }
+      ],
       logo: {
         src: './src/assets/logo.svg',
         alt: 'Rapid Form'
