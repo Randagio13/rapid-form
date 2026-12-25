@@ -54,8 +54,7 @@ import { Steps } from '@astrojs/starlight/components';
 
     ```tsx
     export function MyComponent() {
-      const { refValidation, errors } = useRapidForm()
-      const isValid = Object.values(errors).every(e => !e.isInvalid)
+      const { refValidation, errors, isValid } = useRapidForm()
       return (
         <form
           ref={(ref) => {

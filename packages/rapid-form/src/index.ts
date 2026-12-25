@@ -2,6 +2,7 @@ import { useReducer, useRef } from 'react';
 import { disconnectObserver } from './events.js';
 import reducer, { initialState, type State } from './reducer.js';
 import {
+  isFormValid,
   type SchemaResolver,
   type ValidationProps,
   validation
@@ -32,6 +33,8 @@ type RapidForm<Name extends string> = {
   values: ByName<Name, Value>;
   errors: ByName<Name, FieldError>;
   numberOfRequiredFields: State['numberOfRequiredFields'];
+  /** Whether a submit would pass now: every tracked field passes its rules. */
+  isValid: boolean;
 };
 
 /**
@@ -52,6 +55,10 @@ export function useRapidForm<Name extends string = string>(): RapidForm<Name> {
       formRef.current = ref;
       validation({ ref, dispatch, config: config as BaseConfig | undefined });
     },
-    ...state
+    ...state,
+    // A getter: the rules run only for components that read isValid.
+    get isValid() {
+      return isFormValid(formRef.current, state.errors);
+    }
   } as RapidForm<Name>;
 }
