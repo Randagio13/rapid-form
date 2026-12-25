@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { expect, test } from 'vitest';
 import {
   type Config,
@@ -147,5 +148,79 @@ test('a submit checks a radio group once too', async () => {
   await userEvent.click(screen.getByRole('button'));
   expect(calls).toBe(1);
   // Blocked, and the error is the group's.
-  expect(radios.errors.size?.isInvalid).toBe(true);
+  expect(radios.errors['size']?.isInvalid).toBe(true);
+});
+
+function Strict() {
+  const { refValidation, isValid } = useRapidForm();
+  const [strict, setStrict] = useState(false);
+  return (
+    <form
+      ref={(ref) =>
+        refValidation(
+          ref,
+          strict
+            ? {
+                validations: {
+                  code: { validation: ({ value }) => value.length >= 5 }
+                }
+              }
+            : undefined
+        )
+      }
+    >
+      <input name="code" required data-testid="code" />
+      <input
+        type="checkbox"
+        aria-label="strict"
+        checked={strict}
+        onChange={(e) => setStrict(e.target.checked)}
+      />
+      <output data-testid="valid">{String(isValid)}</output>
+    </form>
+  );
+}
+
+test('follows a config change at once, without waiting for an event', async () => {
+  render(<Strict />);
+  await type('code', 'abc');
+  expect(valid()).toBe('true');
+  await userEvent.click(screen.getByLabelText('strict'));
+  expect(valid()).toBe('false');
+  await userEvent.click(screen.getByLabelText('strict'));
+  expect(valid()).toBe('true');
+});
+
+function Switch() {
+  const { refValidation, isValid } = useRapidForm();
+  const [schema, setSchema] = useState(false);
+  return (
+    <form
+      ref={(ref) =>
+        refValidation(
+          ref,
+          schema ? { resolver: () => ({ code: 'Never valid' }) } : undefined
+        )
+      }
+    >
+      <input name="code" required data-testid="code" />
+      <input
+        type="checkbox"
+        aria-label="schema"
+        checked={schema}
+        onChange={(e) => setSchema(e.target.checked)}
+      />
+      <output data-testid="valid">{String(isValid)}</output>
+    </form>
+  );
+}
+
+test('switching to a resolver settles, with no render loop', async () => {
+  render(<Switch />);
+  await type('code', 'abc');
+  expect(valid()).toBe('true');
+  await userEvent.click(screen.getByLabelText('schema'));
+  // The resolver's first run decides.
+  await type('code', 'd');
+  await waitFor(() => expect(valid()).toBe('false'));
 });
