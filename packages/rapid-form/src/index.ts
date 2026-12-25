@@ -21,6 +21,10 @@ type ByName<Name extends string, T> = string extends Name
 export type { SchemaResolver };
 export type Config<Name extends string = string> =
   | (Omit<BaseConfig, 'validations'> & {
+      /**
+       * Custom rules, keyed by the field's `name` attribute. Ignored when
+       * `resolver` is set.
+       */
       validations?: ByName<Name, FieldValidation>;
     })
   | undefined;
@@ -29,11 +33,29 @@ export type FieldError = State['errors'][string];
 export type NumberOfRequiredFields = State['numberOfRequiredFields'];
 
 type RapidForm<Name extends string> = {
+  /**
+   * Attaches validation to a form. Pass it as the form's `ref` callback:
+   * `ref={(ref) => refValidation(ref, config)}`.
+   */
   refValidation: (ref: HTMLFormElement | null, config?: Config<Name>) => void;
+  /** Live value of every tracked field, keyed by its `name` attribute. */
   values: ByName<Name, Value>;
+  /**
+   * Validation result of each field, keyed by its `name` attribute. A field
+   * appears once it has been checked: after an event on it, or a submit.
+   */
   errors: ByName<Name, FieldError>;
+  /**
+   * How many distinct field names carry `required`. A radio group counts
+   * once; required elements without a `name` are not counted.
+   */
   numberOfRequiredFields: State['numberOfRequiredFields'];
-  /** Whether a submit would pass now: every tracked field passes its rules. */
+  /**
+   * Whether a submit would pass now. Without a resolver: every tracked field
+   * passes its rules, untouched fields included. With a resolver: its last
+   * run reported no errors (`false` before the first run). Computed only
+   * when read.
+   */
   isValid: boolean;
 };
 

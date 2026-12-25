@@ -26,8 +26,11 @@ type ValidationFunction = (props: {
 type ValidationConfig = Record<
   string,
   {
+    /** Replaces the built-in rules for this field. */
     validation: ValidationFunction;
+    /** Overrides the top-level `eventType` for this field only. */
     eventType?: EventType;
+    /** The error message when `validation` returns false. */
     message?: string;
   }
 >;
@@ -59,8 +62,19 @@ export interface ValidationProps {
    */
   config?:
     | {
+        /**
+         * The DOM event that validates a field. Per field, `validations`
+         * can override it.
+         * @default 'input'
+         */
         eventType?: EventType;
+        // Documented on Config in index.ts, which retypes it by field name.
         validations?: ValidationConfig;
+        /**
+         * Clear the fields, `values` and `errors` after a submit that passes
+         * validation. A blocked submit never resets.
+         * @default true
+         */
         resetOnSubmit?: boolean;
         /**
          * Schema resolver for library-agnostic schema validation (Zod, Yup…).
