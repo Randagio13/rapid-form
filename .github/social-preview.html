@@ -1,0 +1,84 @@
+<!doctype html>
+<!--
+  Source of social-preview.png, the repo's link preview on GitHub.
+  To update: screenshot this page at 1280x640 (scale 1), then upload the PNG
+  in Settings > General > Social preview. The logo is packages/docs/src/assets/logo.svg.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>rapid-form social preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; }
+  body {
+    display: grid;
+    grid-template-columns: 1fr 600px;
+    align-items: center;
+    gap: 56px;
+    padding: 72px 80px;
+    background: #14111d;
+    color: #f4f2fa;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .logo svg { width: 88px; height: 88px; display: block; }
+  h1 {
+    margin-top: 28px;
+    font-size: 84px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+  .tagline {
+    margin-top: 20px;
+    font-size: 30px;
+    line-height: 1.3;
+    color: #b9b3c9;
+    max-width: 15em;
+  }
+  .facts { display: flex; gap: 12px; margin-top: 36px; }
+  .facts span {
+    padding: 8px 16px;
+    border: 1px solid #3b2f5c;
+    border-radius: 999px;
+    background: #1f1a2e;
+    font-size: 22px;
+    font-weight: 600;
+    color: #ddd6fe;
+  }
+  pre {
+    padding: 32px 34px;
+    border: 1px solid #2d2640;
+    border-radius: 20px;
+    background: #1b1727;
+    font: 500 19.5px/1.65 ui-monospace, "SF Mono", Menlo, monospace;
+    color: #d8d3e6;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  }
+  .k { color: #c4b5fd; }   /* keyword */
+  .f { color: #f0abfc; }   /* function */
+  .t { color: #93c5fd; }   /* tag */
+  .a { color: #a5b4fc; }   /* attribute */
+  .s { color: #86efac; }   /* string */
+  .c { color: #7d7591; }   /* punctuation / comment */
+</style>
+</head>
+<body>
+  <div>
+    <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">  <rect width="40" height="40" rx="9" fill="#7C3AED"/>  <rect x="8" y="10" width="24" height="5" rx="2" fill="white" fill-opacity="0.25"/>  <rect x="8" y="19" width="14" height="5" rx="2" fill="white" fill-opacity="0.25"/>  <path d="M26 16l-8 10h6l-5 8 14-13h-6l5-5z" fill="white"/></svg></div>
+    <h1>rapid-form</h1>
+    <p class="tagline">Form validation for React, from the HTML you already write.</p>
+    <div class="facts"><span>~2 kB</span><span>0 dependencies</span><span>React 18+</span></div>
+  </div>
+<pre><span class="k">const</span> { refValidation, isValid } =
+  <span class="f">useRapidForm</span>();
+
+<span class="c">&lt;</span><span class="t">form</span> <span class="a">ref</span>={(ref) <span class="k">=&gt;</span> <span class="f">refValidation</span>(ref)}<span class="c">&gt;</span>
+  <span class="c">&lt;</span><span class="t">input</span> <span class="a">name</span>=<span class="s">"email"</span> <span class="a">type</span>=<span class="s">"email"</span>
+    <span class="a">required</span> <span class="c">/&gt;</span>
+  <span class="c">&lt;</span><span class="t">button</span> <span class="a">disabled</span>={!isValid}<span class="c">&gt;</span>
+    Send
+  <span class="c">&lt;/</span><span class="t">button</span><span class="c">&gt;</span>
+<span class="c">&lt;/</span><span class="t">form</span><span class="c">&gt;</span></pre>
+</body>
+</html>
