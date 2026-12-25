@@ -1,6 +1,7 @@
 import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
+import starlightLlmsTxt from 'starlight-llms-txt';
 
 // https://astro.build/config
 export default defineConfig({
@@ -15,6 +16,28 @@ export default defineConfig({
     starlight({
       title: 'Rapid Form',
       customCss: ['./src/styles/custom.css'],
+      // /llms.txt, /llms-full.txt and /llms-small.txt, built from these pages,
+      // so AI assistants write rapid-form code from the current API.
+      plugins: [
+        starlightLlmsTxt({
+          projectName: 'rapid-form',
+          description:
+            'rapid-form is a ~2 kB React hook (React 18+) that validates forms with the browser’s own HTML constraints, on uncontrolled inputs.',
+          details: [
+            '- Install `rapid-form`; import `useRapidForm` from it. Zod and Yup adapters: `zodResolver` from `rapid-form/resolvers/zod`, `yupResolver` from `rapid-form/resolvers/yup`.',
+            '- `const { refValidation, values, errors, isValid, numberOfRequiredFields } = useRapidForm();` then `<form ref={(ref) => refValidation(ref, config)}>`.',
+            '- Fields are plain uncontrolled inputs keyed by their `name` attribute; rules come from HTML attributes (`required`, `type`, `pattern`, `minlength`…). No `value`/`onChange` wiring.',
+            '- `config`: `eventType` (`input` default, `blur`, `change`), `validations` (per field `{ validation({ value, formElements }) => boolean, message, eventType }`), `resolver`, `resetOnSubmit` (default `true`), `trackUnvalidatedFields`.',
+            '- A failing rule blocks the submit and focuses the first invalid field; works with `onSubmit` and React 19 form actions.',
+            '- It is not react-hook-form: there is no `register`, `handleSubmit` or `Controller`.'
+          ].join('\n'),
+          promote: ['getting-started/**', 'reference/api-reference'],
+          demote: ['reference/migration-*'],
+          exclude: ['reference/migration-*'],
+          // The page source: the plugin can't render the React live demo.
+          rawContent: true
+        })
+      ],
       favicon: '/favicon.svg',
       logo: {
         src: './src/assets/logo.svg',
