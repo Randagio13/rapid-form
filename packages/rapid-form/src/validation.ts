@@ -99,9 +99,6 @@ function inputValidation(element: HTMLInputElement): boolean {
   // number…), pattern, minlength/maxlength, min/max, step.
   if (element.validity?.valid === false) return false;
   switch (element.type) {
-    // A box's own state: its group's value is not needed (nor walked).
-    case 'checkbox':
-      return element.checked;
     case 'password':
       // Always a string: only groups, select multiple and files give lists.
       return fieldValue(element).length > 6;
@@ -149,7 +146,7 @@ function fieldValue(element: HTMLInputElement): string | string[] {
  * filter. Not a selector built from the name, which comes from user markup.
  */
 function group(element: HTMLInputElement): HTMLInputElement[] {
-  const items = element.form?.elements.namedItem(element.name);
+  const items = element.form && controls(element.form).namedItem(element.name);
   return (
     (items instanceof RadioNodeList
       ? Array.from(items)
@@ -177,32 +174,46 @@ function fieldIsValid(
   if (rule) {
     return rule.validation({
       value: fieldValue(target),
-      formElements: form.elements
+      formElements: controls(form)
     });
+  }
+  // A group is judged as a whole, whichever element is asked. The browser
+  // marks each required box left unchecked, and every radio of a required
+  // group with none picked.
+  if (isGrouped(target)) {
+    return group(target).every((el) => el.validity.valid);
   }
   return !target.hasAttribute('required') || inputValidation(target);
 }
 
 /**
  * The tracked fields a submit checks, in the form's order. A radio or
- * checkbox group is one field: once an element that carries the group's rule
- * is in, the others would repeat it (and each walks the group: n² work).
- * `required` on a checkbox is that box's own rule, so boxes are checked one
- * by one for it.
+ * checkbox group is one field, judged as a whole: its first element stands
+ * for it (checking the others would repeat it, each walking the group).
  */
 function fieldsToCheck(form: HTMLFormElement): HTMLInputElement[] {
   const names = getRegisteredNames(form);
   const done = new Set<string>();
-  return (Array.from(form.elements) as HTMLInputElement[]).filter((el) => {
+  return (Array.from(controls(form)) as HTMLInputElement[]).filter((el) => {
     if (!names.has(el.name) || done.has(el.name)) return false;
-    const rule = own(getConfig(form).validations, el.name);
-    if (
-      el.type === 'radio' ? el.required || rule : el.type === 'checkbox' && rule
-    ) {
-      done.add(el.name);
-    }
+    if (isGrouped(el)) done.add(el.name);
     return true;
   });
+}
+
+/** Radios and checkboxes: elements that share their name form one field. */
+const isGrouped = (el: HTMLInputElement): boolean =>
+  el.type === 'radio' || el.type === 'checkbox';
+
+/**
+ * `form.elements`, even with a field named "elements": a field's name
+ * becomes a property of its form, over the form's own (`form.reset` too).
+ */
+function controls(form: HTMLFormElement): HTMLFormControlsCollection {
+  return Object.getOwnPropertyDescriptor(
+    HTMLFormElement.prototype,
+    'elements'
+  )?.get?.call(form);
 }
 
 // The last isValid each form showed, in per-field mode.
@@ -282,7 +293,7 @@ async function dispatchResolverResults(
   numberOfRequiredFields: number
 ): Promise<Record<string, string | undefined> | undefined> {
   const run = startResolverRun(form);
-  const formValues = collectFormValues(form.elements);
+  const formValues = collectFormValues(controls(form));
   const resolverErrors = await Promise.resolve(resolver(formValues));
   // A newer run started while this one was pending (e.g. a slow async check
   // for an older value): its result wins, this one is stale.
@@ -319,7 +330,7 @@ function resetForm(
   // the browser (a native post) read the form's data after rapid-form's
   // listener, and with a real click even a resolved promise runs before them.
   setTimeout(() => {
-    ref.reset();
+    HTMLFormElement.prototype.reset.call(ref);
     const resetValues: State['values'] = {};
     for (const element of Array.from(elements)) {
       const name = element.getAttribute('name');
@@ -344,7 +355,7 @@ function resetForm(
 const passedSchema = new WeakSet<HTMLFormElement>();
 
 export function validation({ ref, dispatch, config }: ValidationProps): void {
-  const elements = ref.elements;
+  const elements = controls(ref);
   const eventType = config?.eventType ?? 'input';
   const trackUnvalidatedFields = config?.trackUnvalidatedFields ?? false;
   // Listeners are attached once and read this at event time, so a config
@@ -509,9 +520,8 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
         config?.resolver != null ||
         trackUnvalidatedFields ||
         element.hasAttribute('required') ||
-        // Any radio of a required group changes the group's value.
-        ((element as HTMLInputElement).type === 'radio' &&
-          required.has(name)) ||
+        // Any element of a required group changes the group's value.
+        (isGrouped(element as HTMLInputElement) && required.has(name)) ||
         rule != null;
       if (!wanted) continue;
       const elementEventType = rule?.eventType ?? eventType;

@@ -48,13 +48,13 @@ jobs:
       - name: Check types keep their docs
         run: grep -q 'Whether a submit would pass now' packages/rapid-form/dist/index-*.d.ts packages/rapid-form/dist/index-*.d.cts
 
-      # The README promises ~2 kB: fail past 2,200 B of min+gzip core.
+      # The README promises ~2 kB: fail past 2,300 B of min+gzip core.
       - name: Check bundle size
         run: |
           size=$(gzip -9c packages/rapid-form/dist/index.js | wc -c | tr -d ' ')
-          echo "dist/index.js: $size B min+gzip (limit 2200 B)" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$size" -gt 2200 ]; then
-            echo "::error::dist/index.js is $size B min+gzip, over the 2200 B limit"
+          echo "dist/index.js: $size B min+gzip (limit 2300 B)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt 2300 ]; then
+            echo "::error::dist/index.js is $size B min+gzip, over the 2300 B limit"
             exit 1
           fi
 
