@@ -9,6 +9,7 @@
 <meta charset="utf-8" />
 <title>rapid-form social preview</title>
 <style>
+  main { display: contents; } /* landmark only: the grid stays on body */
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1280px; height: 640px; }
   body {
@@ -64,8 +65,9 @@
 </style>
 </head>
 <body>
+<main>
   <div>
-    <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">  <rect width="40" height="40" rx="9" fill="#7C3AED"/>  <rect x="8" y="10" width="24" height="5" rx="2" fill="white" fill-opacity="0.25"/>  <rect x="8" y="19" width="14" height="5" rx="2" fill="white" fill-opacity="0.25"/>  <path d="M26 16l-8 10h6l-5 8 14-13h-6l5-5z" fill="white"/></svg></div>
+    <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none"><title>Rapid Form logo</title>  <rect width="40" height="40" rx="9" fill="#7C3AED"/>  <rect x="8" y="10" width="24" height="5" rx="2" fill="white" fill-opacity="0.25"/>  <rect x="8" y="19" width="14" height="5" rx="2" fill="white" fill-opacity="0.25"/>  <path d="M26 16l-8 10h6l-5 8 14-13h-6l5-5z" fill="white"/></svg></div>
     <h1>rapid-form</h1>
     <p class="tagline">Form validation for React, from the HTML you already write.</p>
     <div class="facts"><span>~2 kB</span><span>0 dependencies</span><span>React 18+</span></div>
@@ -80,5 +82,6 @@
     Send
   <span class="c">&lt;/</span><span class="t">button</span><span class="c">&gt;</span>
 <span class="c">&lt;/</span><span class="t">form</span><span class="c">&gt;</span></pre>
+</main>
 </body>
 </html>
