@@ -94,31 +94,43 @@ export interface ValidationProps {
     | undefined;
 }
 
-function inputValidation(
-  element: HTMLInputElement,
-  value: string | string[]
-): boolean {
+function inputValidation(element: HTMLInputElement): boolean {
   // The browser's own constraints first, for every field: type (email, url,
   // number…), pattern, minlength/maxlength, min/max, step.
   if (element.validity?.valid === false) return false;
   switch (element.type) {
-    case 'password':
-      return typeof value === 'string' && value.length > 6;
+    // A box's own state: its group's value is not needed (nor walked).
     case 'checkbox':
       return element.checked;
+    case 'password':
+      // Always a string: only groups, select multiple and files give lists.
+      return fieldValue(element).length > 6;
     default:
       // Correct for both forms: a non-empty string, or a non-empty list.
-      return value.length > 0;
+      return fieldValue(element).length > 0;
   }
 }
 
 /**
- * The state value for a field. Checkboxes report their checked state rather
- * than their `value` attribute, which is `'on'` whether checked or not.
+ * The state value for a field. A checkbox reports its checked state, not its
+ * `value` attribute (`'on'` either way); checkboxes sharing a name report the
+ * list of checked values, as FormData sends them. A radio group reports the
+ * selected value, or `''`.
  */
 function fieldValue(element: HTMLInputElement): string | string[] {
-  if (element.type === 'checkbox') return String(element.checked);
-  if (element.type === 'radio') return radioGroupValue(element);
+  if (element.type === 'checkbox') {
+    const boxes = group(element);
+    return boxes.length > 1
+      ? boxes.filter((b) => b.checked).map((b) => b.value.trim())
+      : String(element.checked);
+  }
+  if (element.type === 'radio') {
+    return (
+      group(element)
+        .find((r) => r.checked)
+        ?.value.trim() ?? ''
+    );
+  }
   if (element instanceof HTMLSelectElement) {
     return element.multiple
       ? Array.from(element.selectedOptions, (o) => o.value.trim())
@@ -131,38 +143,18 @@ function fieldValue(element: HTMLInputElement): string | string[] {
 }
 
 /**
- * Whether a field holds a list rather than a single value. Used to pick the
- * right empty value when resetting.
+ * The elements of the radio group or checkbox group `element` belongs to:
+ * one field spread across elements of one type and one name. The browser's
+ * own lookup by name, not a walk of the form; it matches ids too, hence the
+ * filter. Not a selector built from the name, which comes from user markup.
  */
-function isMultiValueField(element: HTMLInputElement): boolean {
-  if (element instanceof HTMLSelectElement) return element.multiple;
-  return element.type === 'file' && element.multiple;
-}
-
-/**
- * The selected value of the radio group `element` belongs to, or `''` when
- * nothing is selected.
- *
- * A radio group is one logical field spread across several elements, so the
- * value can't be read off the visited element — every member shares the same
- * `name` but only the checked one is meaningful. The group is walked via
- * `element.form` rather than a `name`-derived selector, since names come from
- * user markup.
- */
-function radioGroupValue(element: HTMLInputElement): string {
-  const group = element.form?.elements;
-  if (group == null) return element.checked ? element.value.trim() : '';
-  for (const el of Array.from(group)) {
-    const radio = el as HTMLInputElement;
-    if (
-      radio.type === 'radio' &&
-      radio.name === element.name &&
-      radio.checked
-    ) {
-      return radio.value.trim();
-    }
-  }
-  return '';
+function group(element: HTMLInputElement): HTMLInputElement[] {
+  const items = element.form?.elements.namedItem(element.name);
+  return (
+    (items instanceof RadioNodeList
+      ? Array.from(items)
+      : [element]) as HTMLInputElement[]
+  ).filter((el) => el.type === element.type && el.name === element.name);
 }
 
 /**
@@ -188,25 +180,24 @@ function fieldIsValid(
       formElements: form.elements
     });
   }
-  return (
-    !target.hasAttribute('required') ||
-    inputValidation(target, fieldValue(target))
-  );
+  return !target.hasAttribute('required') || inputValidation(target);
 }
 
 /**
- * The tracked fields a submit checks, in the form's order. A radio group is
- * one field: once a radio that carries the group's rule is in, the others
- * would repeat it (and each walks the group: n² work).
+ * The tracked fields a submit checks, in the form's order. A radio or
+ * checkbox group is one field: once an element that carries the group's rule
+ * is in, the others would repeat it (and each walks the group: n² work).
+ * `required` on a checkbox is that box's own rule, so boxes are checked one
+ * by one for it.
  */
 function fieldsToCheck(form: HTMLFormElement): HTMLInputElement[] {
   const names = getRegisteredNames(form);
   const done = new Set<string>();
   return (Array.from(form.elements) as HTMLInputElement[]).filter((el) => {
     if (!names.has(el.name) || done.has(el.name)) return false;
+    const rule = own(getConfig(form).validations, el.name);
     if (
-      el.type === 'radio' &&
-      (el.required || own(getConfig(form).validations, el.name))
+      el.type === 'radio' ? el.required || rule : el.type === 'checkbox' && rule
     ) {
       done.add(el.name);
     }
@@ -270,7 +261,10 @@ function collectFormValues(
   const values: Record<string, string | string[]> = {};
   for (const el of Array.from(elements)) {
     const name = el.getAttribute('name');
-    if (!name || UNSAFE_FIELD_NAMES.has(name)) continue;
+    // One value per name: a group's value covers all its elements.
+    if (!name || UNSAFE_FIELD_NAMES.has(name) || own(values, name) != null) {
+      continue;
+    }
     values[name] = fieldValue(el as HTMLInputElement);
   }
   return values;
@@ -329,10 +323,12 @@ function resetForm(
     const resetValues: State['values'] = {};
     for (const element of Array.from(elements)) {
       const name = element.getAttribute('name');
-      if (name == null) continue;
+      if (name == null || own(resetValues, name)) continue;
       // A list-valued field resets to an empty list, not an empty string, so the
       // type of values[name] stays stable across a reset.
-      const empty = isMultiValueField(element as HTMLInputElement) ? [] : '';
+      const empty = Array.isArray(fieldValue(element as HTMLInputElement))
+        ? []
+        : '';
       resetValues[name] = { value: empty, name };
     }
     dispatch({
@@ -363,7 +359,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
   const requiredNames = (): Set<string | null> =>
     new Set(
       Array.from(elements)
-        .filter((e) => e?.hasAttribute('required'))
+        .filter((e) => e.hasAttribute('required'))
         .map((e) => e.getAttribute('name'))
         .filter(Boolean)
     );
@@ -423,12 +419,9 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
             if (Object.values(errors).some((v) => v != null)) {
               // As the browser does for its own constraints: take the user to
               // the first field to fix, in the form's order.
-              (
-                Array.from(ref.elements).find((el) => {
-                  const name = el.getAttribute('name');
-                  return name && own(errors, name) != null;
-                }) as HTMLElement | undefined
-              )?.focus();
+              fieldsToCheck(ref)
+                .find((el) => own(errors, el.name) != null)
+                ?.focus();
               return;
             }
             // After the event: a sync schema answers while the first submit
@@ -483,7 +476,8 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     const val = fieldValue(target);
     const isValid = fieldIsValid(target, ref);
     dispatch({
-      type: isValid ? 'setValue' : 'setError',
+      // The reducer merges an error like a value: errors[name] says which.
+      type: 'setValue',
       values: { [name]: { name, value: val } },
       errors: {
         [name]: errorEntry(

@@ -107,6 +107,45 @@ export function RegistrationForm() {
 }
 ```
 
+## Checkbox groups
+
+Checkboxes that share a `name` are one field. Its value is the list of checked values, as the form sends them (`FormData.getAll`). A rule therefore sees the whole group, so "pick at least one" is one line:
+
+```tsx
+import { useRapidForm } from 'rapid-form';
+
+export function PizzaForm() {
+  const { refValidation, errors } = useRapidForm();
+
+  return (
+    <form
+      ref={(ref) =>
+        refValidation(ref, {
+          validations: {
+            toppings: {
+              validation: ({ value }) => value.length > 0,
+              message: 'Pick at least one topping',
+            },
+          },
+        })
+      }
+    >
+      <label><input type="checkbox" name="toppings" value="ham" /> Ham</label>
+      <label><input type="checkbox" name="toppings" value="egg" /> Egg</label>
+      <label><input type="checkbox" name="toppings" value="olive" /> Olive</label>
+      {errors['toppings']?.isInvalid && <span>{errors['toppings'].message}</span>}
+      <button type="submit">Order</button>
+    </form>
+  );
+}
+```
+
+Don't use `required` for this: in HTML, `required` on a checkbox means *that* box must be checked, and rapid-form follows the browser.
+
+:::note[Changed in 6.5]
+Before 6.5, each checkbox of a group overwrote the others: `values` and the rule got `'true'` or `'false'` for the box last touched, and a rule ran on every box, so a submit passed only with all of them checked.
+:::
+
 ## Async-style validation
 
 The `validation` function must be **synchronous** — it runs inside a DOM event handler and Rapid Form reads the boolean return value immediately. Returning a `Promise` will not work as expected.

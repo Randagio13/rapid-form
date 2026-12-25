@@ -9,7 +9,7 @@ Rapid Form's **resolver** API lets you plug in any schema validation library —
 
 ## How it works
 
-Pass a `resolver` function to `refValidation`. It receives all current form values as a `Record<string, string | string[]>` (lists come from `<select multiple>` and `<input type="file" multiple>`) and returns a map of field names to error messages. Return `undefined` (or omit the key) for fields that pass.
+Pass a `resolver` function to `refValidation`. It receives all current form values as a `Record<string, string | string[]>` (lists come from checkbox groups sharing a `name`, `<select multiple>` and `<input type="file" multiple>`) and returns a map of field names to error messages. Return `undefined` (or omit the key) for fields that pass.
 
 ```ts
 type SchemaResolver = (
