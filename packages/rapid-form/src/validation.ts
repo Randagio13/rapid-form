@@ -192,6 +192,26 @@ function fieldIsValid(
 }
 
 /**
+ * The tracked fields a submit checks, in the form's order. A radio group is
+ * one field: once a radio that carries the group's rule is in, the others
+ * would repeat it (and each walks the group: n² work).
+ */
+function fieldsToCheck(form: HTMLFormElement): HTMLInputElement[] {
+  const names = getRegisteredNames(form);
+  const done = new Set<string>();
+  return (Array.from(form.elements) as HTMLInputElement[]).filter((el) => {
+    if (!names.has(el.name) || done.has(el.name)) return false;
+    if (
+      el.type === 'radio' &&
+      (el.required || own(getConfig(form).validations, el.name))
+    ) {
+      done.add(el.name);
+    }
+    return true;
+  });
+}
+
+/**
  * Whether a submit would pass now. Per-field mode checks every tracked field
  * in the DOM; resolver mode trusts its last run, which covers every field.
  */
@@ -204,10 +224,7 @@ export function isFormValid(
     const entries = Object.values(errors);
     return entries.length > 0 && entries.every((e) => !e.isInvalid);
   }
-  const names = getRegisteredNames(form);
-  return (Array.from(form.elements) as HTMLInputElement[]).every(
-    (el) => !names.has(el.name) || fieldIsValid(el, form)
-  );
+  return fieldsToCheck(form).every((el) => fieldIsValid(el, form));
 }
 
 const UNSAFE_FIELD_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
@@ -333,13 +350,14 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
   // every member but is one field. Unnamed elements are skipped — they are
   // never tracked or validated, so counting them yields a denominator no
   // consumer can satisfy.
-  const countRequired = (): number =>
+  const requiredNames = (): Set<string | null> =>
     new Set(
       Array.from(elements)
         .filter((e) => e?.hasAttribute('required'))
         .map((e) => e.getAttribute('name'))
         .filter((name) => name != null && name !== '')
-    ).size;
+    );
+  const countRequired = (): number => requiredNames().size;
 
   // Drop fields that were registered but are no longer in the DOM.
   const pruneRemoved = (): void => {
@@ -428,10 +446,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
       } else {
         // The browser blocks a submit only for its own constraints: check our
         // rules (validations, password length…) on every tracked field too.
-        const names = getRegisteredNames(ref);
-        const [invalid] = (Array.from(elements) as HTMLInputElement[]).filter(
-          (el) => names.has(el.name) && !validateField(el)
-        );
+        const [invalid] = fieldsToCheck(ref).filter((el) => !validateField(el));
         if (invalid) {
           e.preventDefault();
           e.stopPropagation();
@@ -488,6 +503,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
   // custom-validated fields, plus every named field with trackUnvalidatedFields.
   const attachFieldListeners = (): number => {
     let wired = 0;
+    const required = requiredNames();
     for (const element of Array.from(elements)) {
       const name = element.getAttribute('name');
       if (!name) continue;
@@ -496,6 +512,9 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
         config?.resolver != null ||
         trackUnvalidatedFields ||
         element.hasAttribute('required') ||
+        // Any radio of a required group changes the group's value.
+        ((element as HTMLInputElement).type === 'radio' &&
+          required.has(name)) ||
         rule != null;
       if (!wanted) continue;
       const elementEventType = rule?.eventType ?? eventType;

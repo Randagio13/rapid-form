@@ -82,3 +82,70 @@ test('resolver mode: follows the last run', async () => {
   await type('password', 'c');
   await waitFor(() => expect(valid()).toBe('true'));
 });
+
+let radios: ReturnType<typeof useRapidForm>;
+
+function Radios(props: {
+  config?: Config;
+  requiredOn: number[];
+  hideValid?: boolean;
+}) {
+  radios = useRapidForm();
+  return (
+    <form ref={(ref) => radios.refValidation(ref, props.config)}>
+      {[0, 1, 2].map((i) => (
+        <input
+          key={i}
+          type="radio"
+          name="size"
+          value={`s${i}`}
+          aria-label={`s${i}`}
+          required={props.requiredOn.includes(i)}
+        />
+      ))}
+      {!props.hideValid && (
+        <output data-testid="valid">{String(radios.isValid)}</output>
+      )}
+      <button type="submit">Send</button>
+    </form>
+  );
+}
+
+test('a radio group is one field: its rule runs once per read', async () => {
+  let calls = 0;
+  const config: Config = {
+    validations: {
+      size: { validation: ({ value }) => (calls++, value !== '') }
+    }
+  };
+  render(<Radios config={config} requiredOn={[]} />);
+  await userEvent.click(screen.getByLabelText('s2'));
+  expect(valid()).toBe('true');
+  calls = 0;
+  void radios.isValid;
+  expect(calls).toBe(1);
+});
+
+test('a radio group with required only on a later radio', async () => {
+  // The radios before it carry no rule: they must not stand for the group.
+  render(<Radios requiredOn={[2]} />);
+  await waitFor(() => expect(valid()).toBe('false'));
+  // Any radio answers the group, not only the one marked required.
+  await userEvent.click(screen.getByLabelText('s0'));
+  expect(valid()).toBe('true');
+});
+
+test('a submit checks a radio group once too', async () => {
+  let calls = 0;
+  const config: Config = {
+    validations: {
+      size: { validation: ({ value }) => (calls++, value !== '') }
+    }
+  };
+  render(<Radios config={config} requiredOn={[]} hideValid />);
+  calls = 0;
+  await userEvent.click(screen.getByRole('button'));
+  expect(calls).toBe(1);
+  // Blocked, and the error is the group's.
+  expect(radios.errors.size?.isInvalid).toBe(true);
+});
