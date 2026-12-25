@@ -52,7 +52,7 @@ export interface ValidationProps {
   /**
    * Dispatch action to reducer
    */
-  dispatch?: Dispatch<Action>;
+  dispatch: Dispatch<Action>;
   /**
    * Configure event type for validation (change, blur, input)
    * @default { eventType: 'input', resetOnSubmit: true }
@@ -80,21 +80,14 @@ export interface ValidationProps {
     | undefined;
 }
 
-interface InputValidationProps {
-  type: HTMLInputElement['type'];
-  value: string | string[];
-  element: HTMLInputElement;
-}
-
-function inputValidation({
-  type,
-  value,
-  element
-}: InputValidationProps): boolean {
+function inputValidation(
+  element: HTMLInputElement,
+  value: string | string[]
+): boolean {
   // The browser's own constraints first, for every field: type (email, url,
   // number…), pattern, minlength/maxlength, min/max, step.
   if (element.validity?.valid === false) return false;
-  switch (type) {
+  switch (element.type) {
     case 'password':
       return typeof value === 'string' && value.length > 6;
     case 'checkbox':
@@ -183,11 +176,7 @@ function fieldIsValid(
   }
   return (
     !target.hasAttribute('required') ||
-    inputValidation({
-      type: target.type,
-      value: fieldValue(target),
-      element: target
-    })
+    inputValidation(target, fieldValue(target))
   );
 }
 
@@ -211,6 +200,9 @@ function fieldsToCheck(form: HTMLFormElement): HTMLInputElement[] {
   });
 }
 
+// The last isValid each form showed, in per-field mode.
+const shownValid = new WeakMap<HTMLFormElement, boolean>();
+
 /**
  * Whether a submit would pass now. Per-field mode checks every tracked field
  * in the DOM; resolver mode trusts its last run, which covers every field.
@@ -221,10 +213,14 @@ export function isFormValid(
 ): boolean {
   if (!form) return false;
   if (getConfig(form).resolver) {
+    // Nothing to compare when a config changes: the errors already follow.
+    shownValid.delete(form);
     const entries = Object.values(errors);
     return entries.length > 0 && entries.every((e) => !e.isInvalid);
   }
-  return fieldsToCheck(form).every((el) => fieldIsValid(el, form));
+  const valid = fieldsToCheck(form).every((el) => fieldIsValid(el, form));
+  shownValid.set(form, valid);
+  return valid;
 }
 
 const UNSAFE_FIELD_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
@@ -274,7 +270,7 @@ function collectFormValues(
 async function dispatchResolverResults(
   form: HTMLFormElement,
   resolver: SchemaResolver,
-  dispatch: Dispatch<Action> | undefined,
+  dispatch: Dispatch<Action>,
   numberOfRequiredFields: number
 ): Promise<Record<string, string | undefined> | undefined> {
   const run = startResolverRun(form);
@@ -296,7 +292,7 @@ async function dispatchResolverResults(
     }
     newErrors[name] = errorEntry(name, '', msg);
   }
-  dispatch?.({
+  dispatch({
     type: 'replaceErrors',
     values: newValues,
     errors: newErrors,
@@ -308,7 +304,7 @@ async function dispatchResolverResults(
 function resetForm(
   ref: HTMLFormElement,
   elements: HTMLFormControlsCollection,
-  dispatch: Dispatch<Action> | undefined,
+  dispatch: Dispatch<Action>,
   numberOfRequiredFields: number
 ): void {
   // Wait until the submit event is over: React (onSubmit, form actions) and
@@ -325,7 +321,7 @@ function resetForm(
       const empty = isMultiValueField(element as HTMLInputElement) ? [] : '';
       resetValues[name] = { value: empty, name };
     }
-    dispatch?.({
+    dispatch({
       type: 'reset',
       values: resetValues,
       errors: {},
@@ -355,7 +351,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
       Array.from(elements)
         .filter((e) => e?.hasAttribute('required'))
         .map((e) => e.getAttribute('name'))
-        .filter((name) => name != null && name !== '')
+        .filter(Boolean)
     );
   const countRequired = (): number => requiredNames().size;
 
@@ -366,7 +362,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     );
     for (const name of getRegisteredNames(ref)) {
       if (present.has(name)) continue;
-      dispatch?.({
+      dispatch({
         type: 'removeField',
         name,
         numberOfRequiredFields: countRequired()
@@ -378,15 +374,8 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
   // reliably catches fields removed by React state changes.
   pruneRemoved();
 
-  if (!hasEventListener(ref, 'submit')) {
-    // First attach of this form: one render with the form in place, so
-    // isValid and numberOfRequiredFields are right before any event.
-    dispatch?.({
-      type: 'setValue',
-      values: {},
-      errors: {},
-      numberOfRequiredFields: countRequired()
-    });
+  const firstAttach = !hasEventListener(ref, 'submit');
+  if (firstAttach) {
     addTrackedEventListener(ref, 'submit', (e) => {
       const { resolver, resetOnSubmit = true } = getConfig(ref);
       const numberOfRequiredFields = countRequired();
@@ -479,7 +468,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     const rule = own(getConfig(ref).validations, name);
     const val = fieldValue(target);
     const isValid = fieldIsValid(target, ref);
-    dispatch?.({
+    dispatch({
       type: isValid ? 'setValue' : 'setError',
       values: { [name]: { name, value: val } },
       errors: {
@@ -527,6 +516,19 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
   };
   attachFieldListeners();
 
+  // One more render when isValid would read differently: on the first attach
+  // (the form is in place now), and when a new config changes the answer
+  // isValid gave while rendering with the previous one.
+  const shown = shownValid.get(ref);
+  if (firstAttach || (shown != null && shown !== isFormValid(ref, {}))) {
+    dispatch({
+      type: 'setValue',
+      values: {},
+      errors: {},
+      numberOfRequiredFields: countRequired()
+    });
+  }
+
   // MutationObserver — safety net for DOM changes that happen without the form
   // component re-rendering: fields removed outside React (vanilla JS DOM
   // manipulation) AND fields mounted by descendant-only renders (e.g. a child
@@ -543,7 +545,7 @@ export function validation({ ref, dispatch, config }: ValidationProps): void {
     if (wired > 0) {
       // Fields appeared without a form re-render: sync numberOfRequiredFields
       // so consumers relying on it see the late-mounted fields.
-      dispatch?.({
+      dispatch({
         type: 'setValue',
         values: {},
         errors: {},
