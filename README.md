@@ -14,7 +14,7 @@ No `register()`. Re-renders only when you choose. Schema validation optional.
 [![license](https://img.shields.io/npm/l/rapid-form?style=flat-square&color=7C3AED)](LICENSE)
 [![maintained](https://img.shields.io/badge/maintained-yes-7C3AED?style=flat-square)](https://github.com/Randagio13/rapid-form)
 
-[**Documentation →**](https://randagio13.github.io/rapid-form)
+[**Documentation →**](https://randagio13.github.io/rapid-form) · [**Try it on StackBlitz →**](https://stackblitz.com/github/Randagio13/rapid-form/tree/main/examples/starter?file=src%2FApp.tsx)
 
 </div>
 
