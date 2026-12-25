@@ -10,7 +10,7 @@
 
 The `rapid-form` npm package is a tool designed to simplify the creation and management of forms in web applications. It provides a streamlined way to handle form state, validation, and submission, making it easier for developers to implement complex forms without having to write repetitive boilerplate code.
 
-Please refer to the [interactive documentation](https://randagio13.github.io/rapid-form/) that will provide you with all the necessary information about the involved hook and help you get started in a snap. For an AI assistant, there's [`llms.txt`](https://randagio13.github.io/rapid-form/llms.txt).
+Please refer to the [interactive documentation](https://randagio13.github.io/rapid-form/) that will provide you with all the necessary information about the involved hook and help you get started in a snap. To try it in the browser, [open the starter on StackBlitz](https://stackblitz.com/github/Randagio13/rapid-form/tree/main/examples/starter?file=src%2FApp.tsx). For an AI assistant, there's [`llms.txt`](https://randagio13.github.io/rapid-form/llms.txt).
 
 ## Installation
 
