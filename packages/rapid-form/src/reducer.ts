@@ -4,7 +4,8 @@ import type { Reducer } from 'react';
  * Represents a value with a name and a corresponding value.
  *
  * `string[]` covers fields that hold a list rather than a single value —
- * `<select multiple>` and `<input type="file" multiple>`.
+ * checkbox groups sharing a `name`, `<select multiple>` and
+ * `<input type="file" multiple>`.
  */
 interface Value {
   name: string;
@@ -35,7 +36,7 @@ export interface State {
 }
 
 type BaseAction = State & {
-  type: 'setValue' | 'setError' | 'reset' | 'replaceErrors';
+  type: 'setValue' | 'reset' | 'replaceErrors';
 };
 type RemoveFieldAction = {
   type: 'removeField';
@@ -69,7 +70,6 @@ export const reducer: Reducer<State, Action> = (state, action) => {
     // its old one (a stale errorType must not survive). Spread defines own
     // properties, so a field named "__proto__" cannot reach the prototype.
     case 'setValue':
-    case 'setError':
       return {
         values: { ...state.values, ...action.values },
         errors: { ...state.errors, ...action.errors },

@@ -19,7 +19,7 @@ Before 5.2.0 only email fields used the browser's constraints; on other fields, 
 |---|---|
 | `type="email"` | The browser's email check passes (no extra rule). |
 | `type="password"` | It has **more than 6** characters (7 or more). |
-| `type="checkbox"` | It is checked. |
+| `type="checkbox"` | It is checked. In a group sharing a `name`, this applies to each box marked `required`; for "at least one", see [checkbox groups](/rapid-form/guides/custom-validation/#checkbox-groups). |
 | Radio group | One option of the group is selected. |
 | `<select multiple>`, `<input type="file" multiple>` | At least one item is selected. |
 | Anything else (`text`, `textarea`, `select`, …) | It is not empty. Leading and trailing spaces do not count. |
