@@ -143,6 +143,8 @@ const { refValidation, errors, values } = useRapidForm();
 Full API reference, guides, and examples:  
 **[randagio13.github.io/rapid-form](https://randagio13.github.io/rapid-form)**
 
+Using an AI assistant? Give it [`llms.txt`](https://randagio13.github.io/rapid-form/llms.txt), or [`llms-full.txt`](https://randagio13.github.io/rapid-form/llms-full.txt) for the whole documentation.
+
 ## Contributing
 
 1. Fork the [repository](https://github.com/Randagio13/rapid-form)
