@@ -43,6 +43,11 @@ jobs:
             exit 1
           fi
 
+      # Editors show the JSDoc from the published .d.ts: removeComments once
+      # stripped it there, unnoticed from 4.0 to 6.4.1.
+      - name: Check types keep their docs
+        run: grep -q 'Whether a submit would pass now' packages/rapid-form/dist/index-*.d.ts packages/rapid-form/dist/index-*.d.cts
+
       # The README promises ~2 kB: fail past 2,200 B of min+gzip core.
       - name: Check bundle size
         run: |

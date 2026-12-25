@@ -15,8 +15,13 @@ interface Value {
  * Represents an error associated with a value.
  */
 interface Error extends Value {
+  /** True when the field fails its rules. */
   isInvalid: boolean;
   errorType?: 'invalidFormat';
+  /**
+   * Empty when valid. Otherwise the rule's or the resolver's message, or a
+   * generic one for the built-in rules.
+   */
   message?: string;
 }
 
